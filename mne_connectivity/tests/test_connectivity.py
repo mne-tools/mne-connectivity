@@ -6,6 +6,7 @@ import itertools
 import os
 from functools import partial
 from importlib.util import find_spec
+from unittest.mock import patch
 
 import numpy as np
 import pandas as pd
@@ -989,6 +990,21 @@ def test_combine_errors(conn_cls, aggr_dim):
             match="To ensure the interpretability of the connectivity data",
         ):
             combine_meth("mean")
+
+
+def test_io_h5netcdf_missing(tmp_path):
+    """Test that missing h5netcdf errors when saving/loading."""
+    conn = Connectivity(data=np.ones((4,)), n_nodes=2)
+
+    with patch.dict("sys.modules", {"h5netcdf": None}):
+        with pytest.raises(RuntimeError, match="For saving connectivity containers"):
+            conn.save(tmp_path / "test.h5")
+
+    conn.save(tmp_path / "test.h5")
+
+    with patch.dict("sys.modules", {"h5netcdf": None}):
+        with pytest.raises(RuntimeError, match="For loading connectivity containers"):
+            read_connectivity(tmp_path / "test.h5")
 
 
 @pytest.mark.skipif(find_spec("h5netcdf") is None, reason="IO requires h5netcdf")
