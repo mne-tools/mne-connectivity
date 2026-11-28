@@ -5,6 +5,7 @@
 .. _Daniel McCloy: https://dan.mccloy.info
 .. _Don Yin: https://github.com/Don-Yin
 .. _Eric Larson: https://github.com/larsoner
+.. _Eva B: https://github.com/evadiva3
 .. _Giovanni Marraffini: https://github.com/GioMarraffini
 .. _hrishihrishihrishi: https://github.com/hrishihrishihrishi
 .. _Kenji Marshall: https://github.com/kenjimarshall
@@ -14,6 +15,7 @@
 .. _Mina Jamshidi: https://github.com/minajamshidi
 .. _Mohammad Orabe: https://github.com/orabe
 .. _Okan Tiktas: https://github.com/OKAN-SOFTWARE
+.. _Payam S. Shabestari: https://github.com/payamsash
 .. _Qianliang Li: https://github.com/Avoide
 .. _Rebecca Stevenson: https://github.com/RebeccaStevenson
 .. _Richard Höchenberger: https://github.com/hoechenberger
