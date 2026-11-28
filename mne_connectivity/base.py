@@ -1011,7 +1011,7 @@ class BaseConnectivity:
             The filepath to save the data. Data is saved as HDF5 files (the ``.h5`` or
             ``.hdf5`` extensions).
         overwrite : bool
-            If True, overwrite the file if it exists.
+            Whether to overwrite the file, if it exists (default False).
         %(verbose)s
 
         See Also
@@ -1021,7 +1021,7 @@ class BaseConnectivity:
         _soft_import("h5netcdf", "saving connectivity containers")
         check_fname(fname, "connectivity", (".h5", ".hdf5"))
         fname = _check_fname(
-            fname, overwrite=overwrite, must_exist=False, name="File to save"
+            fname, overwrite=overwrite, must_exist=False, name=fname, verbose=verbose
         )
         method = self.method
         indices = self.indices
