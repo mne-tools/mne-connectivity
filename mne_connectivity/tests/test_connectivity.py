@@ -985,8 +985,8 @@ def test_combine_errors(conn_cls, aggr_dim):
             combine_meth("mean")
 
 
-def test_save_fname_check(tmp_path):
-    """Test filename extension check when saving connectivity data."""
+def test_io_netcdf_deprecation(tmp_path):
+    """Test IO for deprecated netCDF format."""
     conn = Connectivity(data=np.ones((4,)), n_nodes=2)
 
     # Valid endings: .h5 and .hdf5
@@ -994,35 +994,17 @@ def test_save_fname_check(tmp_path):
     conn.save(tmp_path / "test.hdf5")
 
     # Invalid endings should warn about MNE naming conventions
+    old_fname = tmp_path / "test.nc"
     with pytest.warns(
         RuntimeWarning,
         match="does not conform to MNE naming conventions.*connectivity",
     ):
-        conn.save(tmp_path / "test.nc")
+        conn.save(old_fname)
 
+    # Reading .nc should emit a warning, but successfully restore data
     with pytest.warns(
-        RuntimeWarning,
-        match="does not conform to MNE naming conventions.*connectivity",
+        RuntimeWarning, match=r"Loading netCDF files \(.nc extension\) was deprecated"
     ):
-        conn.save(tmp_path / "test.txt")
-
-
-def test_read_netcdf_backwards_compatibility(tmp_path):
-    """Test loading netCDF (.nc) files works but raises a deprecation warning."""
-    conn = Connectivity(data=np.ones((4,)), n_nodes=2)
-    fname = tmp_path / "test.nc"
-
-    # Saving as .nc warns about non-standard extension
-    with pytest.warns(
-        RuntimeWarning, match="does not conform to MNE naming conventions"
-    ):
-        conn.save(fname)
-
-    # Reading .nc should emit a FutureWarning and successfully restore data
-    with pytest.warns(
-        FutureWarning,
-        match="Loading netCDF files is deprecated and will be removed",
-    ):
-        loaded_conn = read_connectivity(fname)
+        loaded_conn = read_connectivity(old_fname)
 
     assert_array_equal(conn.get_data(), loaded_conn.get_data())
