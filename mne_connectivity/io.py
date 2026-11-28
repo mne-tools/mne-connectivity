@@ -93,6 +93,10 @@ def read_connectivity(fname):
     .. version-changed:: 1.0
         Loading netCDF files (``.nc`` extension) was deprecated in favour of HDF5 files
         (``.h5`` or ``.hdf5`` extension).
+
+    See Also
+    --------
+    mne_connectivity.Connectivity.save
     """
     if str(fname).endswith(".nc"):
         warn(
