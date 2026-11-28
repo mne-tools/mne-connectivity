@@ -1011,10 +1011,7 @@ class BaseConnectivity:
         --------
         mne_connectivity.read_connectivity
         """
-        _soft_import(
-            "h5netcdf",
-            "Saving connectivity containers requires the `h5netcdf` package.",
-        )
+        _soft_import("h5netcdf", "saving connectivity containers")
         check_fname(fname, "connectivity", (".h5", ".hdf5"))
         method = self.method
         indices = self.indices
