@@ -11,6 +11,7 @@ from mne.utils import (
     _ensure_events,
     _on_missing,
     _validate_type,
+    check_fname,
     copy_function_doc_to_method_doc,
     object_size,
     sizeof_fmt,
