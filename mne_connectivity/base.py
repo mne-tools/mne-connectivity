@@ -1000,14 +1000,15 @@ class BaseConnectivity:
     def save(self, fname):
         """Save connectivity data to disk (in HDF5 format).
 
-        Can later be loaded using the function
-        :func:`~mne_connectivity.read_connectivity`.
-
         Parameters
         ----------
         fname : str | pathlib.Path
-            The filepath to save the data. Data is saved as HDF5 files (the ``.h5``
-            or ``.hdf5`` extension is recommended).
+            The filepath to save the data. Data is saved as HDF5 files (the ``.h5`` or
+            ``.hdf5`` extensions).
+
+        See Also
+        --------
+        mne_connectivity.read_connectivity
         """
         check_fname(fname, "connectivity", (".h5", ".hdf5"))
         method = self.method
@@ -1035,15 +1036,9 @@ class BaseConnectivity:
                 self.attrs[key] = "n/a"
 
         # save as an HDF5 file
-        # note this requires the netcdf4 python library
-        # and h5netcdf library.
-        # The engine specified requires the ability to save
-        # complex data types, which was not natively supported
-        # in xarray. Therefore, h5netcdf is the only engine
-        # to support that feature at this moment.
         self.xarray.to_netcdf(
             fname, mode="w", format="NETCDF4", engine="h5netcdf", invalid_netcdf=True
-        )
+        )  # The engine specified requires the ability to save complex data types
 
         # re-set old attributes
         self.xarray.attrs = old_attrs

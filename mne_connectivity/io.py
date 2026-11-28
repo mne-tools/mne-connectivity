@@ -75,30 +75,30 @@ def _xarray_to_conn(array, cls_func):
 
 
 def read_connectivity(fname):
-    """Read connectivity data from HDF5 file.
+    """Read a connectivity object from disk.
 
     Parameters
     ----------
     fname : str | pathlib.Path
-        The filepath.
+        Path to a connectivity file in HDF5 format, which should end with ``.h5`` or
+        ``.hdf5``.
 
     Returns
     -------
     conn : instance of Connectivity
-        A connectivity class.
+        The loaded connectivity object.
 
     Notes
     -----
-    .. version-deprecated:: 1.0
-        Loading netCDF files (``.nc``) is deprecated in favour of HDF5 files
-        (``.h5`` or ``.hdf5``) and will be removed in a future version.
+    .. version-changed:: 1.0
+        Loading netCDF files (``.nc`` extension) was deprecated in favour of HDF5 files
+        (``.h5`` or ``.hdf5`` extension).
     """
     if str(fname).endswith(".nc"):
         warn(
-            f"The file ({fname}) is a netCDF file (.nc). Loading netCDF files is "
-            "deprecated and will be removed in a future version. "
-            "HDF5 files (.h5 or .hdf5) are now expected.",
-            FutureWarning,
+            "Loading netCDF files (.nc extension) was deprecated in v1.0. To avoid "
+            "this warning, consider saving this connectivity container in HDF5 format "
+            "(.h5 or .hdf5 extension)."
         )
 
     # open up a data-array using xarray
