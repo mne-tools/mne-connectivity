@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>mne_connectivity.io &#8212; MNE-Connectivity 0.10.0.dev72+gd22118e49 documentation</title>
+    <title>mne_connectivity.io &#8212; MNE-Connectivity 0.10.0.dev73+g3636375cd documentation</title>
   
   
   
@@ -43,7 +43,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../_static/documentation_options.js?v=d80c64a0"></script>
+    <script src="../../_static/documentation_options.js?v=265bd96f"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -133,7 +133,7 @@
   
   
   
-    <p class="title logo__title">MNE-Connectivity 0.10.0.dev72+gd22118e49 documentation</p>
+    <p class="title logo__title">MNE-Connectivity 0.10.0.dev73+g3636375cd documentation</p>
   
 </a></div>
     
@@ -514,18 +514,36 @@
 <div class="viewcode-block" id="read_connectivity">
 <a class="viewcode-back" href="../../generated/mne_connectivity.read_connectivity.html#mne_connectivity.read_connectivity">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">read_connectivity</span><span class="p">(</span><span class="n">fname</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Read connectivity data from netCDF file.</span>
+<span class="w">    </span><span class="sd">"""Read a connectivity object from disk.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    fname : str | pathlib.Path</span>
-<span class="sd">        The filepath.</span>
+<span class="sd">        Path to a connectivity file in HDF5 format, which should end with ``.h5`` or</span>
+<span class="sd">        ``.hdf5``.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
 <span class="sd">    conn : instance of Connectivity</span>
-<span class="sd">        A connectivity class.</span>
+<span class="sd">        The loaded connectivity object.</span>
+
+<span class="sd">    See Also</span>
+<span class="sd">    --------</span>
+<span class="sd">    mne_connectivity.Connectivity.save</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    .. version-changed:: 1.0</span>
+<span class="sd">        Loading netCDF files (``.nc`` extension) was deprecated in favour of HDF5 files</span>
+<span class="sd">        (``.h5`` or ``.hdf5`` extension).</span>
 <span class="sd">    """</span>
+    <span class="k">if</span> <span class="nb">str</span><span class="p">(</span><span class="n">fname</span><span class="p">)</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">".nc"</span><span class="p">):</span>
+        <span class="n">warn</span><span class="p">(</span>
+            <span class="s2">"Loading netCDF files (.nc extension) was deprecated in v1.0. To avoid "</span>
+            <span class="s2">"this warning, consider saving this connectivity container in HDF5 format "</span>
+            <span class="s2">"(.h5 or .hdf5 extension)."</span>
+        <span class="p">)</span>
+
     <span class="c1"># open up a data-array using xarray</span>
     <span class="c1"># The engine specified requires the ability to save</span>
     <span class="c1"># complex data types, which was not natively supported</span>

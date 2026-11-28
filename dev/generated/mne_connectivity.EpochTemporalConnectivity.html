@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>mne_connectivity.EpochTemporalConnectivity &#8212; MNE-Connectivity 0.10.0.dev72+gd22118e49 documentation</title>
+    <title>mne_connectivity.EpochTemporalConnectivity &#8212; MNE-Connectivity 0.10.0.dev73+g3636375cd documentation</title>
   
   
   
@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../_static/documentation_options.js?v=d80c64a0"></script>
+    <script src="../_static/documentation_options.js?v=265bd96f"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -136,7 +136,7 @@
   
   
   
-    <p class="title logo__title">MNE-Connectivity 0.10.0.dev72+gd22118e49 documentation</p>
+    <p class="title logo__title">MNE-Connectivity 0.10.0.dev73+g3636375cd documentation</p>
   
 </a></div>
     
@@ -614,7 +614,7 @@ with multiple components per connection, or extra parameters to be stored as xar
 <td><p>Rename nodes.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#mne_connectivity.EpochTemporalConnectivity.save" title="mne_connectivity.EpochTemporalConnectivity.save"><code class="xref py py-obj docutils literal notranslate"><span class="pre">save</span></code></a>(fname)</p></td>
-<td><p>Save connectivity data to disk.</p></td>
+<td><p>Save connectivity data to disk (in HDF5 format).</p></td>
 </tr>
 </tbody>
 </table>
@@ -987,18 +987,22 @@ labels, title, and legend may be cut off in the output figure.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="mne_connectivity.EpochTemporalConnectivity.save">
 <span class="sig-name descname"><span class="pre">save</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">fname</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#mne_connectivity.EpochTemporalConnectivity.save" title="Link to this definition">#</a></dt>
-<dd><p>Save connectivity data to disk.</p>
-<p>Can later be loaded using the function
-<a class="reference internal" href="mne_connectivity.read_connectivity.html#mne_connectivity.read_connectivity" title="mne_connectivity.read_connectivity"><code class="xref py py-func docutils literal notranslate"><span class="pre">read_connectivity()</span></code></a>.</p>
+<dd><p>Save connectivity data to disk (in HDF5 format).</p>
 <dl class="field-list">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><dl>
-<dt><strong>fname</strong><span class="classifier"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="docutils literal notranslate"><span class="pre">str</span></code></a> | <a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">pathlib.Path</span></code></a></span></dt><dd><p>The filepath to save the data. Data is saved as netCDF files (<code class="docutils literal notranslate"><span class="pre">.nc</span></code>
-extension).</p>
+<dt><strong>fname</strong><span class="classifier"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="docutils literal notranslate"><span class="pre">str</span></code></a> | <a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">pathlib.Path</span></code></a></span></dt><dd><p>The filepath to save the data. Data is saved as HDF5 files (the <code class="docutils literal notranslate"><span class="pre">.h5</span></code> or
+<code class="docutils literal notranslate"><span class="pre">.hdf5</span></code> extensions).</p>
 </dd>
 </dl>
 </dd>
 </dl>
+<div class="admonition seealso">
+<p class="admonition-title">See also</p>
+<dl class="simple">
+<dt><a class="reference internal" href="mne_connectivity.read_connectivity.html#mne_connectivity.read_connectivity" title="mne_connectivity.read_connectivity"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mne_connectivity.read_connectivity</span></code></a></dt><dd></dd>
+</dl>
+</div>
 </dd></dl>
 
 <dl class="py property">
