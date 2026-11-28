@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>mne_connectivity.base &#8212; MNE-Connectivity 0.10.0.dev73+g3636375cd documentation</title>
+    <title>mne_connectivity.base &#8212; MNE-Connectivity 0.10.0.dev74+g7cc73b5ce documentation</title>
   
   
   
@@ -43,7 +43,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../_static/documentation_options.js?v=265bd96f"></script>
+    <script src="../../_static/documentation_options.js?v=8579d48f"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -133,7 +133,7 @@
   
   
   
-    <p class="title logo__title">MNE-Connectivity 0.10.0.dev73+g3636375cd documentation</p>
+    <p class="title logo__title">MNE-Connectivity 0.10.0.dev74+g7cc73b5ce documentation</p>
   
 </a></div>
     
@@ -447,6 +447,7 @@
     <span class="n">_check_option</span><span class="p">,</span>
     <span class="n">_ensure_events</span><span class="p">,</span>
     <span class="n">_on_missing</span><span class="p">,</span>
+    <span class="n">_soft_import</span><span class="p">,</span>
     <span class="n">_validate_type</span><span class="p">,</span>
     <span class="n">check_fname</span><span class="p">,</span>
     <span class="n">copy_function_doc_to_method_doc</span><span class="p">,</span>
@@ -1447,6 +1448,7 @@
 <span class="sd">        --------</span>
 <span class="sd">        mne_connectivity.read_connectivity</span>
 <span class="sd">        """</span>
+        <span class="n">_soft_import</span><span class="p">(</span><span class="s2">"h5netcdf"</span><span class="p">,</span> <span class="s2">"saving connectivity containers"</span><span class="p">)</span>
         <span class="n">check_fname</span><span class="p">(</span><span class="n">fname</span><span class="p">,</span> <span class="s2">"connectivity"</span><span class="p">,</span> <span class="p">(</span><span class="s2">".h5"</span><span class="p">,</span> <span class="s2">".hdf5"</span><span class="p">))</span>
         <span class="n">method</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">method</span>
         <span class="n">indices</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">indices</span>

@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>mne_connectivity.io &#8212; MNE-Connectivity 0.10.0.dev73+g3636375cd documentation</title>
+    <title>mne_connectivity.io &#8212; MNE-Connectivity 0.10.0.dev74+g7cc73b5ce documentation</title>
   
   
   
@@ -43,7 +43,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../_static/documentation_options.js?v=265bd96f"></script>
+    <script src="../../_static/documentation_options.js?v=8579d48f"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -133,7 +133,7 @@
   
   
   
-    <p class="title logo__title">MNE-Connectivity 0.10.0.dev73+g3636375cd documentation</p>
+    <p class="title logo__title">MNE-Connectivity 0.10.0.dev74+g7cc73b5ce documentation</p>
   
 </a></div>
     
@@ -437,7 +437,7 @@
   <h1>Source code for mne_connectivity.io</h1><div class="highlight"><pre>
 <span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">xarray</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">xr</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">mne.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">_prepare_read_metadata</span><span class="p">,</span> <span class="n">warn</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">mne.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">_prepare_read_metadata</span><span class="p">,</span> <span class="n">_soft_import</span><span class="p">,</span> <span class="n">warn</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">.base</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">Connectivity</span><span class="p">,</span>
@@ -537,6 +537,7 @@
 <span class="sd">        Loading netCDF files (``.nc`` extension) was deprecated in favour of HDF5 files</span>
 <span class="sd">        (``.h5`` or ``.hdf5`` extension).</span>
 <span class="sd">    """</span>
+    <span class="n">_soft_import</span><span class="p">(</span><span class="s2">"h5netcdf"</span><span class="p">,</span> <span class="s2">"loading connectivity containers"</span><span class="p">)</span>
     <span class="k">if</span> <span class="nb">str</span><span class="p">(</span><span class="n">fname</span><span class="p">)</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">".nc"</span><span class="p">):</span>
         <span class="n">warn</span><span class="p">(</span>
             <span class="s2">"Loading netCDF files (.nc extension) was deprecated in v1.0. To avoid "</span>
