@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>mne_connectivity.base &#8212; MNE-Connectivity 0.10.0.dev74+g7cc73b5ce documentation</title>
+    <title>mne_connectivity.base &#8212; MNE-Connectivity 0.10.0.dev75+g51bdcd29b documentation</title>
   
   
   
@@ -43,7 +43,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../_static/documentation_options.js?v=8579d48f"></script>
+    <script src="../../_static/documentation_options.js?v=04c06d09"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -133,7 +133,7 @@
   
   
   
-    <p class="title logo__title">MNE-Connectivity 0.10.0.dev74+g7cc73b5ce documentation</p>
+    <p class="title logo__title">MNE-Connectivity 0.10.0.dev75+g51bdcd29b documentation</p>
   
 </a></div>
     
@@ -444,6 +444,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">mne.utils</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">_check_combine</span><span class="p">,</span>
     <span class="n">_check_event_id</span><span class="p">,</span>
+    <span class="n">_check_fname</span><span class="p">,</span>
     <span class="n">_check_option</span><span class="p">,</span>
     <span class="n">_ensure_events</span><span class="p">,</span>
     <span class="n">_on_missing</span><span class="p">,</span>
@@ -453,6 +454,7 @@
     <span class="n">copy_function_doc_to_method_doc</span><span class="p">,</span>
     <span class="n">object_size</span><span class="p">,</span>
     <span class="n">sizeof_fmt</span><span class="p">,</span>
+    <span class="n">verbose</span><span class="p">,</span>
     <span class="n">warn</span><span class="p">,</span>
 <span class="p">)</span>
 
@@ -1435,7 +1437,9 @@
             <span class="bp">self</span><span class="o">.</span><span class="n">get_data</span><span class="p">(),</span> <span class="n">node_names</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">names</span><span class="p">,</span> <span class="n">indices</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">indices</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span>
         <span class="p">)</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">save</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">fname</span><span class="p">):</span>
+    <span class="nd">@verbose</span>
+    <span class="nd">@fill_doc</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">save</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">fname</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">overwrite</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""Save connectivity data to disk (in HDF5 format).</span>
 
 <span class="sd">        Parameters</span>
@@ -1443,6 +1447,9 @@
 <span class="sd">        fname : str | pathlib.Path</span>
 <span class="sd">            The filepath to save the data. Data is saved as HDF5 files (the ``.h5`` or</span>
 <span class="sd">            ``.hdf5`` extensions).</span>
+<span class="sd">        overwrite : bool</span>
+<span class="sd">            Whether to overwrite the file, if it exists (default False).</span>
+<span class="sd">        %(verbose)s</span>
 
 <span class="sd">        See Also</span>
 <span class="sd">        --------</span>
@@ -1450,6 +1457,9 @@
 <span class="sd">        """</span>
         <span class="n">_soft_import</span><span class="p">(</span><span class="s2">"h5netcdf"</span><span class="p">,</span> <span class="s2">"saving connectivity containers"</span><span class="p">)</span>
         <span class="n">check_fname</span><span class="p">(</span><span class="n">fname</span><span class="p">,</span> <span class="s2">"connectivity"</span><span class="p">,</span> <span class="p">(</span><span class="s2">".h5"</span><span class="p">,</span> <span class="s2">".hdf5"</span><span class="p">))</span>
+        <span class="n">fname</span> <span class="o">=</span> <span class="n">_check_fname</span><span class="p">(</span>
+            <span class="n">fname</span><span class="p">,</span> <span class="n">overwrite</span><span class="o">=</span><span class="n">overwrite</span><span class="p">,</span> <span class="n">must_exist</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">fname</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="n">verbose</span>
+        <span class="p">)</span>
         <span class="n">method</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">method</span>
         <span class="n">indices</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">indices</span>
         <span class="n">n_nodes</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">n_nodes</span>

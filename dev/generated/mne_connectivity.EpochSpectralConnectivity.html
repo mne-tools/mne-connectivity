@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>mne_connectivity.EpochSpectralConnectivity &#8212; MNE-Connectivity 0.10.0.dev74+g7cc73b5ce documentation</title>
+    <title>mne_connectivity.EpochSpectralConnectivity &#8212; MNE-Connectivity 0.10.0.dev75+g51bdcd29b documentation</title>
   
   
   
@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../_static/documentation_options.js?v=8579d48f"></script>
+    <script src="../_static/documentation_options.js?v=04c06d09"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -136,7 +136,7 @@
   
   
   
-    <p class="title logo__title">MNE-Connectivity 0.10.0.dev74+g7cc73b5ce documentation</p>
+    <p class="title logo__title">MNE-Connectivity 0.10.0.dev75+g51bdcd29b documentation</p>
   
 </a></div>
     
@@ -616,7 +616,7 @@ with multiple components per connection, or extra parameters to be stored as xar
 <tr class="row-odd"><td><p><a class="reference internal" href="#mne_connectivity.EpochSpectralConnectivity.rename_nodes" title="mne_connectivity.EpochSpectralConnectivity.rename_nodes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rename_nodes</span></code></a>(mapping)</p></td>
 <td><p>Rename nodes.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#mne_connectivity.EpochSpectralConnectivity.save" title="mne_connectivity.EpochSpectralConnectivity.save"><code class="xref py py-obj docutils literal notranslate"><span class="pre">save</span></code></a>(fname)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#mne_connectivity.EpochSpectralConnectivity.save" title="mne_connectivity.EpochSpectralConnectivity.save"><code class="xref py py-obj docutils literal notranslate"><span class="pre">save</span></code></a>(fname, *[, overwrite, verbose])</p></td>
 <td><p>Save connectivity data to disk (in HDF5 format).</p></td>
 </tr>
 </tbody>
@@ -996,13 +996,18 @@ labels, title, and legend may be cut off in the output figure.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="mne_connectivity.EpochSpectralConnectivity.save">
-<span class="sig-name descname"><span class="pre">save</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">fname</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#mne_connectivity.EpochSpectralConnectivity.save" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">save</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">fname</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">overwrite</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">verbose</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#mne_connectivity.EpochSpectralConnectivity.save" title="Link to this definition">#</a></dt>
 <dd><p>Save connectivity data to disk (in HDF5 format).</p>
 <dl class="field-list">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><dl>
 <dt><strong>fname</strong><span class="classifier"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="docutils literal notranslate"><span class="pre">str</span></code></a> | <a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">pathlib.Path</span></code></a></span></dt><dd><p>The filepath to save the data. Data is saved as HDF5 files (the <code class="docutils literal notranslate"><span class="pre">.h5</span></code> or
 <code class="docutils literal notranslate"><span class="pre">.hdf5</span></code> extensions).</p>
+</dd>
+<dt><strong>overwrite</strong><span class="classifier"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bltin-boolean-values" title="(in Python v3.15)"><span class="xref std std-ref">bool</span></a></span></dt><dd><p>Whether to overwrite the file, if it exists (default False).</p>
+</dd>
+<dt><strong>verbose</strong><span class="classifier"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bltin-boolean-values" title="(in Python v3.15)"><span class="xref std std-ref">bool</span></a> | <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="docutils literal notranslate"><span class="pre">str</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="docutils literal notranslate"><span class="pre">int</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="docutils literal notranslate"><span class="pre">None</span></code></a></span></dt><dd><p>If not <code class="docutils literal notranslate"><span class="pre">None</span></code>, override default verbose level (see <a class="reference external" href="https://mne.tools/dev/generated/mne.verbose.html#mne.verbose" title="(in MNE v1.14)"><code class="xref py py-func docutils literal notranslate"><span class="pre">mne.verbose()</span></code></a> for more
+info). If used, it should be passed as a keyword-argument only.</p>
 </dd>
 </dl>
 </dd>
