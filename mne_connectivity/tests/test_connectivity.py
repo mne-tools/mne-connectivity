@@ -649,7 +649,7 @@ def test_deprecated_var_io(dynamic, n_lags, tmpdir):
     # Save deprecated VAR model
     conn = cls(data=data, n_nodes=n_nodes, method=method, **conn_kwargs)
     conn.xarray.attrs["lags"] = n_lags  # lags were a kwarg, not a dim coordinate
-    conn.save(os.path.join(tmpdir, "connectivity.nc"))
+    conn.save(os.path.join(tmpdir, "connectivity.h5"))
 
     # Read the connectivity container back in
     method_escaped = method.replace("(", r"\(").replace(")", r"\)")
@@ -660,7 +660,7 @@ def test_deprecated_var_io(dynamic, n_lags, tmpdir):
             RuntimeWarning,
             match="Storing VAR models outside of the VARConnectivity",
         ):
-            new_conn = read_connectivity(os.path.join(tmpdir, "connectivity.nc"))
+            new_conn = read_connectivity(os.path.join(tmpdir, "connectivity.h5"))
     assert isinstance(
         new_conn, VARConnectivity if not dynamic else EpochVARConnectivity
     )
@@ -727,7 +727,7 @@ def test_append(conn_cls, has_metadata, tmp_path):
     else:
         assert conn.metadata.empty
 
-    fname = tmp_path / "connectivity.nc"
+    fname = tmp_path / "connectivity.h5"
     conn.save(fname)
     reloaded = read_connectivity(fname)
     assert_array_equal(reloaded.metadata.to_numpy(), conn.metadata.to_numpy())
