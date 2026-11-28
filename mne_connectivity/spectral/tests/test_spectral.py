@@ -1,10 +1,12 @@
 import os
 import platform
+from importlib.util import find_spec
 
 import numpy as np
 import pandas as pd
 import pytest
 from mne import EpochsArray, SourceEstimate, create_info
+from mne.time_frequency import EpochsSpectrumArray
 from mne.utils import check_version
 from numpy.testing import (
     assert_allclose,
@@ -48,6 +50,7 @@ def _stc_gen(data, sfreq, tmin, combo=False):
             yield (arr, stc)
 
 
+@pytest.mark.skipif(find_spec("h5netcdf") is None, reason="IO requires h5netcdf")
 @pytest.mark.parametrize("method", ["coh", "cohy", "imcoh", "plv"])
 @pytest.mark.parametrize("mode", ["multitaper", "fourier", "cwt_morlet"])
 def test_spectral_connectivity_parallel(method, mode, tmp_path):
@@ -62,7 +65,7 @@ def test_spectral_connectivity_parallel(method, mode, tmp_path):
         duration=5.12,
         sfreq=50,
         trans_bandwidth=2.0,
-        rng_seed=0,  # case with no spurious correlations (avoid tests randomly failing)
+        rng=0,  # case with no spurious correlations (avoid tests randomly failing)
     )
 
     # define some frequencies for cwt
@@ -99,7 +102,7 @@ def test_spectral_connectivity_parallel(method, mode, tmp_path):
             n_jobs=n_jobs,
         )
 
-        tmp_file = tmp_path / "temp_file.nc"
+        tmp_file = tmp_path / "temp_file.h5"
         con.save(tmp_file)
 
         read_con = read_connectivity(tmp_file)
@@ -145,7 +148,7 @@ def test_spectral_connectivity(method, mode):
         trans_bandwidth=trans_bw,
         connection_delay=0.0,  # no delay, so we can test ImCoh is ~0
         snr=0.5,
-        rng_seed=0,
+        rng=0,
     )
 
     # First we test some invalid parameters:
@@ -413,7 +416,7 @@ def test_spectral_connectivity_epochs_spectrum_tfr_input(method, mode, spectra_a
         trans_bandwidth=trans_bandwidth,
         snr=0.7,
         connection_delay=delay,
-        rng_seed=44,
+        rng=44,
     )
 
     if method == "coh":
@@ -427,9 +430,10 @@ def test_spectral_connectivity_epochs_spectrum_tfr_input(method, mode, spectra_a
     tfr_freqs = np.arange(10, 50)  # similar to Fourier & multitaper modes
     kwargs = dict()
     if mode == "fourier":
-        # default is Hamming, but we need Hanning; average=None (required for
-        # complex output with MNE >= 1.14) gives a single segment here
-        kwargs.update(window="hann", average=None)
+        n_segments = 2
+        n_fft = int(sfreq * duration) // n_segments
+        # match the symmetric Hanning window of spec_conn (scipy's 'hann' is periodic)
+        kwargs.update(n_fft=n_fft, window=np.hanning(n_fft), average=None)
         spec_mode = "welch"
     elif mode == "cwt_morlet":
         kwargs.update(freqs=tfr_freqs)
@@ -440,6 +444,8 @@ def test_spectral_connectivity_epochs_spectrum_tfr_input(method, mode, spectra_a
         spec_mode = mode
     compute_coeffs_method = data.compute_tfr if spectra_as_tfr else data.compute_psd
     coeffs = compute_coeffs_method(method=spec_mode, output="complex", **kwargs)
+    if mode == "fourier":
+        assert coeffs.get_data().shape[-1] == n_segments
 
     # Compute connectivity
     con = spectral_connectivity_epochs(data=coeffs, method=method, indices=indices)
@@ -456,25 +462,20 @@ def test_spectral_connectivity_epochs_spectrum_tfr_input(method, mode, spectra_a
     if mode == "multitaper" and spectra_as_tfr:
         pass  # no multitaper TFR computation from timeseries in spec_conn_epochs
     else:
+        epochs = data
+        if mode == "fourier":  # non-overlapping Welch segments act like shorter epochs
+            segments = np.split(data.get_data(), n_segments, axis=-1)
+            epochs = EpochsArray(np.concatenate(segments), data.info)
         con_from_epochs = spectral_connectivity_epochs(
-            data=data, method=method, indices=indices, mode=mode, cwt_freqs=tfr_freqs
+            data=epochs, method=method, indices=indices, mode=mode, cwt_freqs=tfr_freqs
         )
-        # Works for multitaper & Morlet, but Welch of Spectrum and Fourier of spec_conn
-        # are slightly off (max. abs. diff. ~0.006). This is due to the Spectrum object
-        # using scipy.signal.spectrogram to compute the coefficients, while spec_conn
-        # uses scipy.signal.rfft, which give slightly different outputs even with
-        # identical settings.
-        if mode == "fourier":
-            atol = 7e-3
-        else:
-            atol = 0
         # spec_conn_epochs excludes freqs without at least 5 cycles, but not Spectrum
         fstart = con.freqs.index(con_from_epochs.freqs[0])
         assert_allclose(
-            np.abs(con.get_data()[:, fstart:]),
-            np.abs(con_from_epochs.get_data()),
-            atol=atol,
+            np.abs(con.get_data()[:, fstart:]), np.abs(con_from_epochs.get_data())
         )
+        if method == "cacoh":  # rank estimated from coeffs should match timeseries
+            assert_array_equal(con.attrs["rank"], con_from_epochs.attrs["rank"])
 
     # Check connectivity values are as expected
     freqs = np.array(con.freqs)
@@ -512,12 +513,12 @@ def test_spectral_connectivity_epochs_spectrum_tfr_input_error_catch():
         tfr = data.compute_tfr(method="morlet", freqs=np.arange(15, 20), output="power")
         spectral_connectivity_epochs(data=tfr)
 
-    # Test multiple unaggregated segments caught (a single segment is allowed)
-    spectrum = data.compute_psd(
-        method="welch", n_fft=n_times // 2, average=None, output="complex"
+    # Test coefficients aggregated over segments (as from mne<1.14) caught
+    spectrum = data.compute_psd(method="welch", average=None, output="complex")
+    spectrum = EpochsSpectrumArray(
+        data=spectrum.get_data().mean(axis=-1), info=spectrum.info, freqs=spectrum.freqs
     )
-    assert spectrum.get_data().shape[-1] == 2  # segments
-    with pytest.raises(ValueError, match=r"cannot contain Fourier coeff.*2 segments"):
+    with pytest.raises(ValueError, match="`dim_names` must contain a 'taper' or 'seg"):
         spectral_connectivity_epochs(data=spectrum)
 
     # Simulate missing weights attr in EpochsSpectrum/TFR object
@@ -579,7 +580,7 @@ def test_spectral_connectivity_epochs_multivariate(method, n_components):
         trans_bandwidth=trans_bandwidth,
         snr=0.7,
         connection_delay=delay,
-        rng_seed=44,
+        rng=44,
     )
 
     # Compute connectivity (only 1 component)
@@ -830,7 +831,7 @@ def test_multivar_spectral_connectivity_epochs_error_catch(method, mode):
         n_epochs=8,
         duration=2.0,
         sfreq=sfreq,
-        rng_seed=0,
+        rng=0,
     )
     indices = ([[0, 1]], [[2, 3]])
     cwt_freqs = np.arange(10, 25 + 1)
@@ -1006,7 +1007,7 @@ def test_multivar_spectral_connectivity_parallel(method):
         n_epochs=8,
         duration=2.0,
         sfreq=50,
-        rng_seed=0,
+        rng=0,
     )
 
     indices = ([[0, 1]], [[2, 3]])
@@ -1034,7 +1035,7 @@ def test_multivar_spectral_connectivity_flipped_indices():
         n_epochs=8,
         duration=2.0,
         sfreq=50,
-        rng_seed=0,
+        rng=0,
     )
 
     freqs = np.arange(10, 20)
@@ -1355,8 +1356,9 @@ def test_spectral_connectivity_time_phaselocked(method, mode, data_option):
         assert np.all(con_matrix <= 0.5)
 
 
-def test_spectral_connectivity_time_delayed():
-    """Test per-epoch Granger causality with time-delayed data.
+@pytest.mark.parametrize("method", ["trgc", "dpli"])
+def test_spectral_connectivity_time_delayed(method):
+    """Test per-epoch Granger causality and dPLI with time-delayed data.
 
     N.B.: the spectral_connectivity_time method seems to be more unstable than
     spectral_connectivity_epochs for GC estimation. Accordingly, we assess
@@ -1373,52 +1375,65 @@ def test_spectral_connectivity_time_delayed():
         sfreq=100.0,
         duration=2.0,
         snr=0.5,
-        connection_delay=0.05,  # non-zero delay needed for GC to be >> 0
+        connection_delay=0.05,  # non-zero delay needed for connectivity to be >> 0
         trans_bandwidth=trans_bandwidth,
-        rng_seed=0,
+        rng=0,
     )
 
     freqs = np.arange(3, 50)
     mode = "multitaper"  # stick with single mode in interest of time
-    indices = ([[0, 1]], [[2, 3]])
-    con_st = spectral_connectivity_time(
-        data,
-        freqs,
-        method=["gc", "gc_tr"],
-        indices=indices,
-        mode=mode,
-        gc_n_lags=20,
-        n_cycles=5,
-        average=True,
-    )
-    con_ts = spectral_connectivity_time(
-        data,
-        freqs,
-        method=["gc", "gc_tr"],
-        indices=(indices[1], indices[0]),
-        mode=mode,
-        gc_n_lags=20,
-        n_cycles=5,
-        average=True,
-    )
-    st = con_st[0].get_data()
-    st_tr = con_st[1].get_data()
-    ts = con_ts[0].get_data()
-    ts_tr = con_ts[1].get_data()
-    trgc = (st - ts) - (st_tr - ts_tr)
+    indices = ([0, 1], [2, 3])
+    if method == "trgc":
+        indices = ([indices[0]], [indices[1]])  # make indices multivariate
+        con_st = spectral_connectivity_time(
+            data,
+            freqs,
+            method=["gc", "gc_tr"],
+            indices=indices,
+            mode=mode,
+            gc_n_lags=20,
+            n_cycles=5,
+            average=True,
+        )
+        con_ts = spectral_connectivity_time(
+            data,
+            freqs,
+            method=["gc", "gc_tr"],
+            indices=(indices[1], indices[0]),
+            mode=mode,
+            gc_n_lags=20,
+            n_cycles=5,
+            average=True,
+        )
+        freqs = np.asarray(con_st[0].freqs)
+        st = con_st[0].get_data()
+        st_tr = con_st[1].get_data()
+        ts = con_ts[0].get_data()
+        ts_tr = con_ts[1].get_data()
+        con = (st - ts) - (st_tr - ts_tr)  # TRGC calculation
+    else:
+        con_st = spectral_connectivity_time(
+            data,
+            freqs,
+            method=["dpli"],
+            indices=indices,
+            mode=mode,
+            n_cycles=5,
+            average=True,
+        )
+        con = con_st.get_data() - 0.5  # center values around 0
+        freqs = np.asarray(con_st.freqs)
 
-    freqs = np.asarray(con_st[0].freqs)
     freqs_con = (freqs >= fstart) & (freqs <= fend)
     freqs_noise = (freqs < fstart - trans_bandwidth * 2) | (
         freqs > fend + trans_bandwidth * 2
     )
-    # assert that TRGC (i.e. net, noise-corrected connectivity) is positive and
-    # >> 0 (i.e. that there is indeed a flow of info. from  seeds to targets,
-    # as simulated)
-    assert_array_less(0, trgc[:, freqs_con])
-    assert_array_less(0.2, trgc[:, freqs_con].mean())
+    # assert that connectivity is positive and >> 0 (i.e. that there is indeed a flow of
+    # info. from  seeds to targets, as simulated)
+    assert_array_less(0, con[:, freqs_con])
+    assert_array_less(0.2, con[:, freqs_con].mean())
     # check that non-interacting freqs. have close to zero connectivity
-    assert_allclose(trgc[:, freqs_noise].mean(), 0, atol=0.1)
+    assert_allclose(con[:, freqs_noise].mean(), 0, atol=0.1)
 
 
 @pytest.mark.parametrize("method", ["coh", "cohy", "plv", "pli", "wpli", "ciplv"])
@@ -1512,7 +1527,7 @@ def test_spectral_connectivity_time_padding(method, mode, padding):
         trans_bandwidth=2.0,
         snr=0.7,
         connection_delay=0.05,
-        rng_seed=44,
+        rng=44,
     )
     rng = np.random.default_rng(42)
     noise_data = rng.standard_normal((n_epochs, 1, data.get_data().shape[-1]))
@@ -1590,7 +1605,7 @@ def test_multivar_spectral_connectivity_time_shapes(
         n_epochs=n_epochs,
         duration=2.0,
         sfreq=50,
-        rng_seed=0,
+        rng=0,
     )
 
     # test with full indices
@@ -1698,7 +1713,7 @@ def test_spectral_connectivity_time_tfr_input(method, mode, decim):
         trans_bandwidth=trans_bandwidth,
         snr=0.7,
         connection_delay=0.05,
-        rng_seed=44,
+        rng=44,
     )
 
     if method == "coh":
@@ -1806,7 +1821,7 @@ def test_multivar_spectral_connectivity_time_error_catch(method, mode):
         n_epochs=8,
         duration=2.0,
         sfreq=50,
-        rng_seed=0,
+        rng=0,
     )
 
     indices = ([[0, 1]], [[2, 3]])
@@ -1954,6 +1969,7 @@ def test_spectral_connectivity_time_tfr_input_error_catch():
         spectral_connectivity_time(data=data)
 
 
+@pytest.mark.skipif(find_spec("h5netcdf") is None, reason="IO requires h5netcdf")
 def test_save(tmp_path):
     """Test saving results of spectral connectivity."""
     epochs = make_signals_in_freq_bands(
@@ -1963,16 +1979,17 @@ def test_save(tmp_path):
         n_epochs=10,
         duration=2.0,
         sfreq=1000,
-        rng_seed=0,
+        rng=0,
     )
 
     conn = spectral_connectivity_epochs(
         epochs, fmin=(4, 8, 13, 30), fmax=(8, 13, 30, 45), faverage=True
     )
-    conn.save(tmp_path / "foo.nc")
+    conn.save(tmp_path / "foo.h5")
 
 
 # marked with _gc_marks below
+@pytest.mark.skipif(find_spec("h5netcdf") is None, reason="IO requires h5netcdf")
 def test_multivar_save_load(tmp_path):
     """Test saving and loading results of multivariate connectivity."""
     epochs = make_signals_in_freq_bands(
@@ -1982,10 +1999,10 @@ def test_multivar_save_load(tmp_path):
         n_epochs=5,
         duration=2.0,
         sfreq=1000,
-        rng_seed=0,
+        rng=0,
     )
 
-    tmp_file = os.path.join(tmp_path, "foo_mvc.nc")
+    tmp_file = os.path.join(tmp_path, "foo_mvc.h5")
 
     non_ragged_indices = ([[0, 1]], [[2, 3]])
     ragged_indices = ([[0, 1]], [[2]])
@@ -2012,6 +2029,7 @@ def test_multivar_save_load(tmp_path):
             assert a == b
 
 
+@pytest.mark.skipif(find_spec("h5netcdf") is None, reason="IO requires h5netcdf")
 @pytest.mark.parametrize(
     "method", ["coh", "imcoh", "cohy", "plv", "pli", "wpli", "ciplv"]
 )
@@ -2025,11 +2043,11 @@ def test_spectral_connectivity_indices_roundtrip_io(tmp_path, method, indices):
         n_epochs=10,
         duration=2.0,
         sfreq=100,
-        rng_seed=0,
+        rng=0,
     )
 
     freqs = np.arange(10, 31)
-    tmp_file = os.path.join(tmp_path, "foo_mvc.nc")
+    tmp_file = os.path.join(tmp_path, "foo_mvc.h5")
 
     # test the pair of method and indices defined to check the output indices
     con_epochs = spectral_connectivity_epochs(
@@ -2052,6 +2070,7 @@ def test_spectral_connectivity_indices_roundtrip_io(tmp_path, method, indices):
             assert con.indices == indices and read_con.indices == indices
 
 
+@pytest.mark.skipif(find_spec("h5netcdf") is None, reason="IO requires h5netcdf")
 @pytest.mark.parametrize("method", ["cacoh", "mic", "mim", _gc, _gc_tr])
 def test_multivar_spectral_connectivity_indices_roundtrip_io(tmp_path, method):
     """Test that indices values and type is maintained after saving.
@@ -2067,11 +2086,11 @@ def test_multivar_spectral_connectivity_indices_roundtrip_io(tmp_path, method):
         n_epochs=10,
         duration=2.0,
         sfreq=100,
-        rng_seed=0,
+        rng=0,
     )
     indices = ([[0, 1]], [[2, 3]])
     freqs = np.arange(10, 31)
-    tmp_file = os.path.join(tmp_path, "foo_mvc.nc")
+    tmp_file = os.path.join(tmp_path, "foo_mvc.h5")
 
     # test the pair of method and indices defined to check the output indices
     if indices is None and method in ["gc", "gc_tr"]:

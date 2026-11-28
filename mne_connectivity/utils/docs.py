@@ -59,6 +59,21 @@ docdict["data_EpochSpectroTemporalConnectivity"] = data_base.format(
     docdict["data_shape_EpochSpectroTemporalConnectivity"]
 )
 
+data_var_base = """
+data : array, shape {}
+    The connectivity data. ``n_connections`` is equal to ``n_nodes * n_nodes``, as the
+    data is expected to represent the interactions between all channels, i.e.,
+    ``indices='all'`` in other :class:`~mne_connectivity.Connectivity` containers.
+"""
+docdict["data_shape_VARConnectivity"] = "(n_connections, n_lags)"
+docdict["data_shape_EpochVARConnectivity"] = "(n_epochs, n_connections, n_lags)"
+docdict["data_VARConnectivity"] = data_var_base.format(
+    docdict["data_shape_VARConnectivity"]
+)
+docdict["data_EpochVARConnectivity"] = data_var_base.format(
+    docdict["data_shape_EpochVARConnectivity"]
+)
+
 docdict["names"] = """
 names : array_like | None
     The names of the nodes of the dataset used to compute connectivity. If ``None``
@@ -222,6 +237,11 @@ times : list | array
     The times at which the connectivity data is computed over.
 """
 
+docdict["lags"] = """
+lags : list | array
+    The lags at which the connectivity data is computed over.
+"""
+
 docdict["optional_components_dim"] = """
 ``n_components`` is an optional dimension for multivariate methods where each connection
 has multiple components of connectivity.
@@ -321,13 +341,19 @@ n_jobs : int
     The number of jobs to run in parallel (default 1). Requires the joblib package.
 """
 
-# Random state
-docdict["random_state"] = """
-random_state : int | array-like of int | SeedSequence | BitGenerator | Generator | None
-    Seed passed to :func:`numpy.random.default_rng` to generate the default Gaussian
-    noise when ``noise_func`` is ``None``. If ``None`` (default), a new
-    :class:`numpy.random.Generator` seeded from entropy is used.
+# RNG
+rng_base = """
+rng : int | array-like of int | SeedSequence | BitGenerator | Generator | None
+    Seed passed to :func:`numpy.random.default_rng`. If ``None`` (default), a new
+    :class:`numpy.random.Generator` seeded from entropy is used.{}
+
+    .. version-changed:: 1.0
+       Renamed to ``rng`` from ``{}``.
 """
+docdict["rng"] = rng_base.format("", "rng_seed")
+docdict["rng_simulate"] = rng_base.format(
+    " Only used when ``noise_func`` is ``None``.", "random_state"
+)
 
 # Visualisation
 docdict["viz_info"] = """

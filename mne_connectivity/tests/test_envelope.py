@@ -7,6 +7,7 @@
 
 import os
 import pickle
+from importlib.util import find_spec
 
 import numpy as np
 import pytest
@@ -42,6 +43,7 @@ def _compute_corrs_orig(data):
     return corr
 
 
+@pytest.mark.skipif(find_spec("h5netcdf") is None, reason="IO requires h5netcdf")
 def test_roundtrip_envelope_correlation(tmp_path):
     """Test write/read roundtrip for envelope correlation."""
     rng = np.random.default_rng(0)
@@ -49,7 +51,7 @@ def test_roundtrip_envelope_correlation(tmp_path):
     data = rng.standard_normal(size=(n_epochs, n_signals, n_times))
     data_hilbert = hilbert(data, axis=-1)
     corr = envelope_correlation(data_hilbert)
-    tmp_file = tmp_path / "temp_file.nc"
+    tmp_file = tmp_path / "temp_file.h5"
     corr.save(tmp_file)
 
     read_corr = read_connectivity(tmp_file)
