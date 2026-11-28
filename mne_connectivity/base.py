@@ -481,7 +481,7 @@ class DynamicMixin:
             The function used to create the generating noise process. Each call to this
             function should return an array of shape ``(n_nodes,)``. If ``None``,
             Gaussian white noise with zero mean and unit variance is used.
-        %(rng)s
+        %(rng_simulate)s
 
         Returns
         -------
