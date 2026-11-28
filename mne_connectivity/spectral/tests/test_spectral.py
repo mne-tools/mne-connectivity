@@ -50,7 +50,7 @@ def _stc_gen(data, sfreq, tmin, combo=False):
             yield (arr, stc)
 
 
-@pytest.mark.skipif(find_spec("h5netcdf") is None)
+@pytest.mark.skipif(find_spec("h5netcdf") is None, reason="IO requires h5netcdf")
 @pytest.mark.parametrize("method", ["coh", "cohy", "imcoh", "plv"])
 @pytest.mark.parametrize("mode", ["multitaper", "fourier", "cwt_morlet"])
 def test_spectral_connectivity_parallel(method, mode, tmp_path):
@@ -1969,7 +1969,7 @@ def test_spectral_connectivity_time_tfr_input_error_catch():
         spectral_connectivity_time(data=data)
 
 
-@pytest.mark.skipif(find_spec("h5netcdf") is None)
+@pytest.mark.skipif(find_spec("h5netcdf") is None, reason="IO requires h5netcdf")
 def test_save(tmp_path):
     """Test saving results of spectral connectivity."""
     epochs = make_signals_in_freq_bands(
