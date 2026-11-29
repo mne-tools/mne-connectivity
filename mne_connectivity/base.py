@@ -996,9 +996,7 @@ class BaseConnectivity:
 
     @copy_function_doc_to_method_doc(plot_connectivity_circle)
     def plot_circle(self, **kwargs):
-        return plot_connectivity_circle(
-            self.get_data(), node_names=self.names, indices=self.indices, **kwargs
-        )
+        return plot_connectivity_circle(self, **kwargs)
 
     @verbose
     @fill_doc

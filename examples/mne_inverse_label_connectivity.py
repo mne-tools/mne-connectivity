@@ -116,6 +116,7 @@ sfreq = raw.info["sfreq"]  # the sampling frequency
 con_methods = ["pli", "wpli2_debiased", "ciplv"]
 con = spectral_connectivity_epochs(
     label_ts,
+    names=[label.name for label in labels],
     method=con_methods,
     mode="multitaper",
     sfreq=sfreq,
@@ -128,7 +129,7 @@ con = spectral_connectivity_epochs(
 # Average the connectivity over the frequencies of the band for each method
 con_res = dict()
 for method, c in zip(con_methods, con):
-    con_res[method] = c.combine_freqs().get_data(output="dense")
+    con_res[method] = c.combine_freqs()
 
 ###############################################################################
 # Make a connectivity plot
@@ -168,7 +169,6 @@ node_angles = circular_layout(
 fig, ax = plt.subplots(figsize=(8, 8), facecolor="black", subplot_kw=dict(polar=True))
 plot_connectivity_circle(
     con_res["pli"],
-    label_names,
     n_lines=300,
     node_angles=node_angles,
     node_colors=label_colors,
@@ -258,7 +258,7 @@ for start, stop in zip(group_starts, group_starts[1:] + [len(lobe_order)]):
 fig, ax = plt.subplots(figsize=(8, 8), facecolor="black", subplot_kw=dict(polar=True))
 plot_connectivity_circle(
     con_res["pli"],
-    lobe_names,
+    node_aliases=dict(enumerate(lobe_names)),
     n_lines=300,
     node_angles=lobe_angles,
     node_colors=lobe_node_colors,
@@ -276,15 +276,15 @@ fig.tight_layout()
 # plots are too small for node names, so we add a legend for the lobe colors
 # instead.
 
-vmax = max(con_res[method].max() for method in con_methods)
+vmax = max(con_res[method].get_data().max() for method in con_methods)
 fig, axes = plt.subplots(
     1, 3, figsize=(8, 4), facecolor="black", subplot_kw=dict(polar=True)
 )
-no_names = [""] * len(label_names)
+no_names = {idx: "" for idx in range(len(label_names))}
 for ax, method in zip(axes, con_methods):
     plot_connectivity_circle(
         con_res[method],
-        no_names,
+        node_aliases=no_names,
         n_lines=300,
         node_angles=lobe_angles,
         node_colors=lobe_node_colors,
