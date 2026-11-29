@@ -398,7 +398,7 @@ max_con = con_epochs.combine_times(tmin=max_con_time, tmax=max_con_time)
 plot_connectivity(max_con, info=epochs.info, node_labels="names")
 
 # Visualize top 20 connections in 3D
-plot_sensors_connectivity(epochs.info, max_con, n_con=20)
+plot_sensors_connectivity(max_con, info=epochs.info, n_con=20)
 
 ###############################################################################
 # Conclusions

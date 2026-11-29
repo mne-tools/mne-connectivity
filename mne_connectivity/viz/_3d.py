@@ -14,8 +14,10 @@ import inspect
 import mne
 import numpy as np
 from mne.io.constants import FIFF
-from mne.utils import _validate_type, fill_doc, verbose
+from mne.utils import _validate_type, verbose
+from mne.utils.check import _check_option
 
+from ..utils import fill_doc
 from .helpers import (
     _check_data_is_real,
     _check_info,
@@ -29,10 +31,12 @@ FIDUCIAL_ORDER = (FIFF.FIFFV_POINT_LPA, FIFF.FIFFV_POINT_NASION, FIFF.FIFFV_POIN
 
 @fill_doc
 def plot_sensors_connectivity(
-    info,
     con,
-    picks=None,
     *,
+    info,
+    picks=None,
+    selection="both",
+    exclude="bads",
     cbar_label="Connectivity",
     n_con=20,
     cmap="RdBu",
@@ -42,28 +46,30 @@ def plot_sensors_connectivity(
 
     Parameters
     ----------
-    info : mne.Info
-        The measurement info, containing the locations of all channels in
-        ``con.names``. Connections involving channels marked as bad in ``info`` are
-        not shown.
     con : ~mne_connectivity.Connectivity
         The connectivity data to plot.
 
         .. versionchanged:: 1.0
-           Arrays are no longer supported.
-    picks : str | array_like | slice | None
-        Channels to include in the plot. Connections involving any of these channels
-        are shown. Slices and lists of integers are interpreted as indices of the
-        channels in ``con.names``. In lists, channel type strings (e.g.,
-        ``['meg', 'eeg']``) pick channels of those types, and channel name strings
-        (e.g., ``['MEG0111', 'MEG2623']``) pick the given channels. Can also be the
-        string values ``'all'`` to pick all channels, or ``'data'`` to pick data
-        channels. None (default) picks all good channels.
+           Arrays are no longer supported, and ``con`` is now the first parameter.
+    info : mne.Info
+        The measurement info, containing the locations of all channels in
+        ``con.names``. Connections involving channels marked as bad in ``info`` are
+        not shown.
+
+        .. versionchanged:: 1.0
+           Now a keyword-only parameter.
+    %(viz_picks)s
 
         .. versionchanged:: 1.0
            Selects the channels whose connections are shown, as in
            :func:`~mne_connectivity.viz.plot_connectivity`, instead of the channels
            in ``info`` that correspond to the rows of an array.
+    %(viz_selection)s
+
+        .. versionadded:: 1.0
+    %(viz_exclude)s
+
+        .. versionadded:: 1.0
     cbar_label : str
         Label for the colorbar.
     n_con : int
@@ -93,6 +99,7 @@ def plot_sensors_connectivity(
 
     _validate_type(info, "info")
     _validate_type(con, Connectivity, "`con`", "Connectivity")
+    _check_option("selection", selection, ["both", "seeds", "targets"])
     _check_data_is_real(con.get_data("raveled"))
     _check_info(info, con.names)
     # keep only the channels in con, in the same order, for the sensor locations
@@ -107,7 +114,9 @@ def plot_sensors_connectivity(
         )
 
     # Get the strongest n_con connections
-    ii, jj, con_val = _get_strongest_connections(con, info, n_con, picks=picks)
+    ii, jj, con_val = _get_strongest_connections(
+        con, info, n_con, picks=picks, selection=selection, exclude=exclude
+    )
 
     # Remove close connections
     sens_loc = np.array([ch["loc"][:3] for ch in info["chs"]])
@@ -171,7 +180,9 @@ def plot_sensors_connectivity(
     return renderer.scene()
 
 
-def _get_strongest_connections(con, info, n_con, picks=None):
+def _get_strongest_connections(
+    con, info, n_con, picks=None, selection="both", exclude="bads"
+):
     """Get the seeds, targets, and values of the strongest connections to plot.
 
     Strength is the absolute value. Trivial self-connections, the duplicate half of
@@ -186,7 +197,7 @@ def _get_strongest_connections(con, info, n_con, picks=None):
         raise ValueError("Multivariate connectivity is not supported.")
     keep = ~duplicate_cons_mask
     picked = np.zeros(len(data), dtype=bool)
-    picked[_handle_picks(picks, "bads", info, indices, is_multivar, "both")] = True
+    picked[_handle_picks(picks, exclude, info, indices, is_multivar, selection)] = True
     keep &= picked
     data, seeds, targets = data[keep], indices[0][keep], indices[1][keep]
     order = np.argsort(-np.abs(data), kind="stable")[:n_con]
