@@ -33,7 +33,7 @@ def test_plot_sensors_connectivity(renderer):
     info, con = _grad_con(lambda n: rng.standard_normal((n, n)))
 
     cmap = "viridis"
-    fig = plot_sensors_connectivity(info=info, con=con, cmap=cmap)
+    fig = plot_sensors_connectivity(con, info=info, cmap=cmap)
     # check colormap
     cmap_from_mpl = np.array(colormaps[cmap].colors)
     cmap_from_vtk = np.array(fig.plotter.scalar_bar.GetLookupTable().GetTable())
@@ -54,7 +54,7 @@ def test_plot_sensors_connectivity(renderer):
         return dense
 
     info, con = _grad_con(coherence_like)
-    plot_sensors_connectivity(info=info, con=con, n_con=5)
+    plot_sensors_connectivity(con, info=info, n_con=5)
 
 
 def test_plot_sensors_connectivity_errors():
@@ -72,26 +72,29 @@ def test_plot_sensors_connectivity_errors():
 
     # bad Info type
     with pytest.raises(TypeError, match="must be an instance of Info"):
-        plot_sensors_connectivity(info="foo", con=con)
+        plot_sensors_connectivity(con, info="foo")
     # only Connectivity objects are accepted as data
     with pytest.raises(TypeError, match="must be an instance of Connectivity"):
-        plot_sensors_connectivity(info, np.zeros((4, 4)))
+        plot_sensors_connectivity(np.zeros((4, 4)), info=info)
     spectral = SpectralConnectivity(
         np.zeros((16, 1)), freqs=[10.0], n_nodes=4, names=names, indices="all"
     )
     with pytest.raises(TypeError, match="must be an instance of Connectivity"):
-        plot_sensors_connectivity(info, spectral)
+        plot_sensors_connectivity(spectral, info=info)
+    # invalid selection
+    with pytest.raises(ValueError, match="Invalid value for the 'selection'"):
+        plot_sensors_connectivity(con, info=info, selection="foo")
     # channels missing from info
     with pytest.raises(ValueError, match="Not all channel names"):
-        plot_sensors_connectivity(info=mne.pick_info(info, [0, 1]), con=con)
+        plot_sensors_connectivity(con, info=mne.pick_info(info, [0, 1]))
     # bad minimum distance
     with pytest.raises(ValueError, match="distance between sensors must be greater"):
-        plot_sensors_connectivity(info=info, con=con, min_distance=0)
+        plot_sensors_connectivity(con, info=info, min_distance=0)
     with pytest.raises(ValueError, match="distance between sensors must be greater"):
-        plot_sensors_connectivity(info=info, con=con, min_distance=-1)
+        plot_sensors_connectivity(con, info=info, min_distance=-1)
     # no surviving connections for minimum distance
     with pytest.raises(ValueError, match=r"No.*connections were at least.*apart"):
-        plot_sensors_connectivity(info=info, con=con, min_distance=1e6)
+        plot_sensors_connectivity(con, info=info, min_distance=1e6)
 
 
 def test_get_strongest_connections():
@@ -143,6 +146,18 @@ def test_get_strongest_connections():
         all_to_all(dense), info, 6, picks=["a"]
     )
     assert_array_equal(np.sort([seeds, targets], axis=0).T, [[0, 3], [0, 2], [0, 1]])
+
+    # selection controls whether picks applies to the seeds, targets, or both
+    con = Connectivity(
+        np.array([0.3, -0.6]),
+        n_nodes=4,
+        names=names,
+        indices=(np.array([0, 2]), np.array([1, 0])),
+    )
+    seeds, targets, _ = _get_strongest_connections(
+        con, info, 5, picks=["a"], selection="targets"
+    )
+    assert_array_equal([seeds, targets], [[2], [0]])
 
     # explicit indices are used as given
     con = Connectivity(

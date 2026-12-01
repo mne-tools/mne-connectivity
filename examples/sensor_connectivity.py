@@ -69,4 +69,4 @@ con = spectral_connectivity_epochs(
 con = con.combine_freqs()  # average over the frequencies of the band
 
 # Now, visualize the connectivity in 3D:
-plot_sensors_connectivity(epochs.info, con)
+plot_sensors_connectivity(con, info=epochs.info)
