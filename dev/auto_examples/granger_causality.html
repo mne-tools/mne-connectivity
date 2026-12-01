@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Compute directionality of connectivity with multivariate Granger causality &#8212; MNE-Connectivity 0.10.0.dev75+g51bdcd29b documentation</title>
+    <title>Compute directionality of connectivity with multivariate Granger causality &#8212; MNE-Connectivity 0.10.0.dev76+gbb38bd0ba documentation</title>
   
   
   
@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../_static/documentation_options.js?v=04c06d09"></script>
+    <script src="../_static/documentation_options.js?v=ddb8c965"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -137,7 +137,7 @@
   
   
   
-    <p class="title logo__title">MNE-Connectivity 0.10.0.dev75+g51bdcd29b documentation</p>
+    <p class="title logo__title">MNE-Connectivity 0.10.0.dev76+gbb38bd0ba documentation</p>
   
 </a></div>
     
@@ -639,6 +639,8 @@ Current compensation grade : 0
 Removing 5 compensators from info because not all compensation channels were picked.
 Reading 0 ... 72000  =      0.000 ...    60.000 secs...
 Filtering raw data in 1 contiguous segment
+/home/circleci/project/examples/granger_causality.py:144: FutureWarning: `notch_widths=None` will change from `freqs / 200` to `freqs / 100` in MNE 1.15. Consider specifying `notch_widths` explicitly to avoid this warning.
+  raw.notch_filter(50)
 Setting up band-stop filter from 49 - 51 Hz
 
 FIR filter parameters
@@ -740,14 +742,13 @@ Connectivity computation...
 Computing GC for connection 1 of 1
 
   0%|          | frequency blocks : 0/51 [00:00&lt;?,       ?it/s]
-  6%|▌         | frequency blocks : 3/51 [00:00&lt;00:00,  166.94it/s]
- 22%|██▏       | frequency blocks : 11/51 [00:00&lt;00:00,  318.01it/s]
- 37%|███▋      | frequency blocks : 19/51 [00:00&lt;00:00,  370.75it/s]
- 53%|█████▎    | frequency blocks : 27/51 [00:00&lt;00:00,  397.56it/s]
- 69%|██████▊   | frequency blocks : 35/51 [00:00&lt;00:00,  410.22it/s]
- 84%|████████▍ | frequency blocks : 43/51 [00:00&lt;00:00,  419.47it/s]
-100%|██████████| frequency blocks : 51/51 [00:00&lt;00:00,  429.16it/s]
-100%|██████████| frequency blocks : 51/51 [00:00&lt;00:00,  421.46it/s]
+  8%|▊         | frequency blocks : 4/51 [00:00&lt;00:00,  241.25it/s]
+ 24%|██▎       | frequency blocks : 12/51 [00:00&lt;00:00,  365.99it/s]
+ 39%|███▉      | frequency blocks : 20/51 [00:00&lt;00:00,  409.55it/s]
+ 55%|█████▍    | frequency blocks : 28/51 [00:00&lt;00:00,  430.90it/s]
+ 71%|███████   | frequency blocks : 36/51 [00:00&lt;00:00,  444.58it/s]
+ 86%|████████▋ | frequency blocks : 44/51 [00:00&lt;00:00,  454.51it/s]
+100%|██████████| frequency blocks : 51/51 [00:00&lt;00:00,  454.22it/s]
 [Connectivity computation done]
 Replacing existing metadata with 3 columns
 Connectivity computation...
@@ -789,13 +790,13 @@ Connectivity computation...
 Computing GC for connection 1 of 1
 
   0%|          | frequency blocks : 0/51 [00:00&lt;?,       ?it/s]
- 16%|█▌        | frequency blocks : 8/51 [00:00&lt;00:00,  473.06it/s]
- 31%|███▏      | frequency blocks : 16/51 [00:00&lt;00:00,  461.78it/s]
- 47%|████▋     | frequency blocks : 24/51 [00:00&lt;00:00,  466.25it/s]
- 63%|██████▎   | frequency blocks : 32/51 [00:00&lt;00:00,  466.92it/s]
- 78%|███████▊  | frequency blocks : 40/51 [00:00&lt;00:00,  469.64it/s]
- 94%|█████████▍| frequency blocks : 48/51 [00:00&lt;00:00,  471.21it/s]
-100%|██████████| frequency blocks : 51/51 [00:00&lt;00:00,  468.33it/s]
+ 16%|█▌        | frequency blocks : 8/51 [00:00&lt;00:00,  493.19it/s]
+ 31%|███▏      | frequency blocks : 16/51 [00:00&lt;00:00,  490.33it/s]
+ 49%|████▉     | frequency blocks : 25/51 [00:00&lt;00:00,  494.04it/s]
+ 67%|██████▋   | frequency blocks : 34/51 [00:00&lt;00:00,  496.91it/s]
+ 84%|████████▍ | frequency blocks : 43/51 [00:00&lt;00:00,  499.55it/s]
+100%|██████████| frequency blocks : 51/51 [00:00&lt;00:00,  499.35it/s]
+100%|██████████| frequency blocks : 51/51 [00:00&lt;00:00,  497.65it/s]
 [Connectivity computation done]
 </pre></div>
 </div>
@@ -951,13 +952,12 @@ Connectivity computation...
 Computing GC time-reversed for connection 1 of 1
 
   0%|          | frequency blocks : 0/51 [00:00&lt;?,       ?it/s]
- 16%|█▌        | frequency blocks : 8/51 [00:00&lt;00:00,  467.78it/s]
- 31%|███▏      | frequency blocks : 16/51 [00:00&lt;00:00,  467.54it/s]
- 47%|████▋     | frequency blocks : 24/51 [00:00&lt;00:00,  471.56it/s]
- 63%|██████▎   | frequency blocks : 32/51 [00:00&lt;00:00,  471.64it/s]
- 78%|███████▊  | frequency blocks : 40/51 [00:00&lt;00:00,  473.51it/s]
- 94%|█████████▍| frequency blocks : 48/51 [00:00&lt;00:00,  475.42it/s]
-100%|██████████| frequency blocks : 51/51 [00:00&lt;00:00,  472.07it/s]
+ 16%|█▌        | frequency blocks : 8/51 [00:00&lt;00:00,  479.78it/s]
+ 31%|███▏      | frequency blocks : 16/51 [00:00&lt;00:00,  484.05it/s]
+ 49%|████▉     | frequency blocks : 25/51 [00:00&lt;00:00,  491.21it/s]
+ 67%|██████▋   | frequency blocks : 34/51 [00:00&lt;00:00,  495.35it/s]
+ 84%|████████▍ | frequency blocks : 43/51 [00:00&lt;00:00,  497.83it/s]
+100%|██████████| frequency blocks : 51/51 [00:00&lt;00:00,  498.05it/s]
 [Connectivity computation done]
 Replacing existing metadata with 3 columns
 Connectivity computation...
@@ -999,13 +999,12 @@ Connectivity computation...
 Computing GC time-reversed for connection 1 of 1
 
   0%|          | frequency blocks : 0/51 [00:00&lt;?,       ?it/s]
- 16%|█▌        | frequency blocks : 8/51 [00:00&lt;00:00,  457.07it/s]
- 31%|███▏      | frequency blocks : 16/51 [00:00&lt;00:00,  466.23it/s]
- 45%|████▌     | frequency blocks : 23/51 [00:00&lt;00:00,  455.27it/s]
- 61%|██████    | frequency blocks : 31/51 [00:00&lt;00:00,  456.80it/s]
- 76%|███████▋  | frequency blocks : 39/51 [00:00&lt;00:00,  461.35it/s]
- 92%|█████████▏| frequency blocks : 47/51 [00:00&lt;00:00,  463.61it/s]
-100%|██████████| frequency blocks : 51/51 [00:00&lt;00:00,  462.22it/s]
+ 16%|█▌        | frequency blocks : 8/51 [00:00&lt;00:00,  492.38it/s]
+ 31%|███▏      | frequency blocks : 16/51 [00:00&lt;00:00,  496.16it/s]
+ 49%|████▉     | frequency blocks : 25/51 [00:00&lt;00:00,  498.53it/s]
+ 67%|██████▋   | frequency blocks : 34/51 [00:00&lt;00:00,  501.08it/s]
+ 84%|████████▍ | frequency blocks : 43/51 [00:00&lt;00:00,  502.94it/s]
+100%|██████████| frequency blocks : 51/51 [00:00&lt;00:00,  503.17it/s]
 [Connectivity computation done]
 </pre></div>
 </div>
@@ -1100,61 +1099,61 @@ Connectivity computation...
 Computing GC for connection 1 of 1
 
   0%|          | frequency blocks : 0/51 [00:00&lt;?,       ?it/s]
-  2%|▏         | frequency blocks : 1/51 [00:00&lt;00:01,   33.99it/s]
-  4%|▍         | frequency blocks : 2/51 [00:00&lt;00:01,   35.58it/s]
-  6%|▌         | frequency blocks : 3/51 [00:00&lt;00:01,   35.98it/s]
-  8%|▊         | frequency blocks : 4/51 [00:00&lt;00:01,   36.44it/s]
- 10%|▉         | frequency blocks : 5/51 [00:00&lt;00:01,   36.83it/s]
- 12%|█▏        | frequency blocks : 6/51 [00:00&lt;00:01,   36.92it/s]
- 14%|█▎        | frequency blocks : 7/51 [00:00&lt;00:01,   37.17it/s]
- 16%|█▌        | frequency blocks : 8/51 [00:00&lt;00:01,   37.34it/s]
- 18%|█▊        | frequency blocks : 9/51 [00:00&lt;00:01,   37.52it/s]
- 20%|█▉        | frequency blocks : 10/51 [00:00&lt;00:01,   37.66it/s]
- 22%|██▏       | frequency blocks : 11/51 [00:00&lt;00:01,   37.72it/s]
- 24%|██▎       | frequency blocks : 12/51 [00:00&lt;00:01,   37.83it/s]
- 25%|██▌       | frequency blocks : 13/51 [00:00&lt;00:01,   37.88it/s]
- 27%|██▋       | frequency blocks : 14/51 [00:00&lt;00:00,   37.93it/s]
- 29%|██▉       | frequency blocks : 15/51 [00:00&lt;00:00,   37.91it/s]
- 31%|███▏      | frequency blocks : 16/51 [00:00&lt;00:00,   37.90it/s]
- 33%|███▎      | frequency blocks : 17/51 [00:00&lt;00:00,   37.93it/s]
- 35%|███▌      | frequency blocks : 18/51 [00:00&lt;00:00,   37.86it/s]
- 37%|███▋      | frequency blocks : 19/51 [00:00&lt;00:00,   37.84it/s]
- 39%|███▉      | frequency blocks : 20/51 [00:00&lt;00:00,   37.91it/s]
- 41%|████      | frequency blocks : 21/51 [00:00&lt;00:00,   37.87it/s]
- 43%|████▎     | frequency blocks : 22/51 [00:00&lt;00:00,   37.91it/s]
- 45%|████▌     | frequency blocks : 23/51 [00:00&lt;00:00,   37.93it/s]
- 47%|████▋     | frequency blocks : 24/51 [00:00&lt;00:00,   37.99it/s]
- 49%|████▉     | frequency blocks : 25/51 [00:00&lt;00:00,   38.01it/s]
- 51%|█████     | frequency blocks : 26/51 [00:00&lt;00:00,   38.01it/s]
- 53%|█████▎    | frequency blocks : 27/51 [00:00&lt;00:00,   37.99it/s]
- 55%|█████▍    | frequency blocks : 28/51 [00:00&lt;00:00,   37.96it/s]
- 57%|█████▋    | frequency blocks : 29/51 [00:00&lt;00:00,   38.01it/s]
- 59%|█████▉    | frequency blocks : 30/51 [00:00&lt;00:00,   38.03it/s]
- 61%|██████    | frequency blocks : 31/51 [00:00&lt;00:00,   38.01it/s]
- 63%|██████▎   | frequency blocks : 32/51 [00:00&lt;00:00,   38.03it/s]
- 65%|██████▍   | frequency blocks : 33/51 [00:00&lt;00:00,   37.91it/s]
- 67%|██████▋   | frequency blocks : 34/51 [00:00&lt;00:00,   37.90it/s]
- 69%|██████▊   | frequency blocks : 35/51 [00:00&lt;00:00,   37.96it/s]
- 71%|███████   | frequency blocks : 36/51 [00:00&lt;00:00,   37.92it/s]
- 73%|███████▎  | frequency blocks : 37/51 [00:00&lt;00:00,   37.91it/s]
- 75%|███████▍  | frequency blocks : 38/51 [00:01&lt;00:00,   37.94it/s]
- 76%|███████▋  | frequency blocks : 39/51 [00:01&lt;00:00,   37.96it/s]
- 78%|███████▊  | frequency blocks : 40/51 [00:01&lt;00:00,   37.98it/s]
- 80%|████████  | frequency blocks : 41/51 [00:01&lt;00:00,   37.91it/s]
- 82%|████████▏ | frequency blocks : 42/51 [00:01&lt;00:00,   37.87it/s]
- 84%|████████▍ | frequency blocks : 43/51 [00:01&lt;00:00,   37.92it/s]
- 86%|████████▋ | frequency blocks : 44/51 [00:01&lt;00:00,   37.94it/s]
- 88%|████████▊ | frequency blocks : 45/51 [00:01&lt;00:00,   38.00it/s]
- 90%|█████████ | frequency blocks : 46/51 [00:01&lt;00:00,   38.08it/s]
- 92%|█████████▏| frequency blocks : 47/51 [00:01&lt;00:00,   38.24it/s]
- 94%|█████████▍| frequency blocks : 48/51 [00:01&lt;00:00,   38.38it/s]
- 96%|█████████▌| frequency blocks : 49/51 [00:01&lt;00:00,   38.54it/s]
- 98%|█████████▊| frequency blocks : 50/51 [00:01&lt;00:00,   38.69it/s]
-100%|██████████| frequency blocks : 51/51 [00:01&lt;00:00,   38.78it/s]
-100%|██████████| frequency blocks : 51/51 [00:01&lt;00:00,   38.22it/s]
+  2%|▏         | frequency blocks : 1/51 [00:00&lt;00:01,   36.99it/s]
+  4%|▍         | frequency blocks : 2/51 [00:00&lt;00:01,   39.18it/s]
+  6%|▌         | frequency blocks : 3/51 [00:00&lt;00:01,   40.14it/s]
+  8%|▊         | frequency blocks : 4/51 [00:00&lt;00:01,   40.67it/s]
+ 10%|▉         | frequency blocks : 5/51 [00:00&lt;00:01,   41.03it/s]
+ 12%|█▏        | frequency blocks : 6/51 [00:00&lt;00:01,   41.15it/s]
+ 14%|█▎        | frequency blocks : 7/51 [00:00&lt;00:01,   41.12it/s]
+ 16%|█▌        | frequency blocks : 8/51 [00:00&lt;00:01,   41.18it/s]
+ 18%|█▊        | frequency blocks : 9/51 [00:00&lt;00:01,   41.16it/s]
+ 20%|█▉        | frequency blocks : 10/51 [00:00&lt;00:00,   41.15it/s]
+ 22%|██▏       | frequency blocks : 11/51 [00:00&lt;00:00,   41.11it/s]
+ 24%|██▎       | frequency blocks : 12/51 [00:00&lt;00:00,   40.93it/s]
+ 25%|██▌       | frequency blocks : 13/51 [00:00&lt;00:00,   40.98it/s]
+ 27%|██▋       | frequency blocks : 14/51 [00:00&lt;00:00,   41.04it/s]
+ 29%|██▉       | frequency blocks : 15/51 [00:00&lt;00:00,   41.04it/s]
+ 31%|███▏      | frequency blocks : 16/51 [00:00&lt;00:00,   41.09it/s]
+ 33%|███▎      | frequency blocks : 17/51 [00:00&lt;00:00,   41.18it/s]
+ 35%|███▌      | frequency blocks : 18/51 [00:00&lt;00:00,   41.24it/s]
+ 37%|███▋      | frequency blocks : 19/51 [00:00&lt;00:00,   41.27it/s]
+ 39%|███▉      | frequency blocks : 20/51 [00:00&lt;00:00,   41.36it/s]
+ 41%|████      | frequency blocks : 21/51 [00:00&lt;00:00,   41.38it/s]
+ 43%|████▎     | frequency blocks : 22/51 [00:00&lt;00:00,   41.45it/s]
+ 45%|████▌     | frequency blocks : 23/51 [00:00&lt;00:00,   41.48it/s]
+ 47%|████▋     | frequency blocks : 24/51 [00:00&lt;00:00,   41.48it/s]
+ 49%|████▉     | frequency blocks : 25/51 [00:00&lt;00:00,   41.42it/s]
+ 51%|█████     | frequency blocks : 26/51 [00:00&lt;00:00,   41.36it/s]
+ 53%|█████▎    | frequency blocks : 27/51 [00:00&lt;00:00,   41.36it/s]
+ 55%|█████▍    | frequency blocks : 28/51 [00:00&lt;00:00,   41.35it/s]
+ 57%|█████▋    | frequency blocks : 29/51 [00:00&lt;00:00,   41.36it/s]
+ 59%|█████▉    | frequency blocks : 30/51 [00:00&lt;00:00,   41.37it/s]
+ 61%|██████    | frequency blocks : 31/51 [00:00&lt;00:00,   41.32it/s]
+ 63%|██████▎   | frequency blocks : 32/51 [00:00&lt;00:00,   41.24it/s]
+ 65%|██████▍   | frequency blocks : 33/51 [00:00&lt;00:00,   41.21it/s]
+ 67%|██████▋   | frequency blocks : 34/51 [00:00&lt;00:00,   41.23it/s]
+ 69%|██████▊   | frequency blocks : 35/51 [00:00&lt;00:00,   41.27it/s]
+ 71%|███████   | frequency blocks : 36/51 [00:00&lt;00:00,   41.30it/s]
+ 73%|███████▎  | frequency blocks : 37/51 [00:00&lt;00:00,   41.27it/s]
+ 75%|███████▍  | frequency blocks : 38/51 [00:00&lt;00:00,   41.25it/s]
+ 76%|███████▋  | frequency blocks : 39/51 [00:00&lt;00:00,   41.27it/s]
+ 78%|███████▊  | frequency blocks : 40/51 [00:00&lt;00:00,   41.29it/s]
+ 80%|████████  | frequency blocks : 41/51 [00:00&lt;00:00,   41.29it/s]
+ 82%|████████▏ | frequency blocks : 42/51 [00:01&lt;00:00,   41.32it/s]
+ 84%|████████▍ | frequency blocks : 43/51 [00:01&lt;00:00,   41.32it/s]
+ 86%|████████▋ | frequency blocks : 44/51 [00:01&lt;00:00,   41.35it/s]
+ 88%|████████▊ | frequency blocks : 45/51 [00:01&lt;00:00,   41.36it/s]
+ 90%|█████████ | frequency blocks : 46/51 [00:01&lt;00:00,   41.37it/s]
+ 92%|█████████▏| frequency blocks : 47/51 [00:01&lt;00:00,   41.33it/s]
+ 94%|█████████▍| frequency blocks : 48/51 [00:01&lt;00:00,   41.25it/s]
+ 96%|█████████▌| frequency blocks : 49/51 [00:01&lt;00:00,   41.21it/s]
+ 98%|█████████▊| frequency blocks : 50/51 [00:01&lt;00:00,   41.22it/s]
+100%|██████████| frequency blocks : 51/51 [00:01&lt;00:00,   41.19it/s]
+100%|██████████| frequency blocks : 51/51 [00:01&lt;00:00,   41.22it/s]
 [Connectivity computation done]
 
-&lt;matplotlib.legend.Legend object at 0x7da8484e8050&gt;
+&lt;matplotlib.legend.Legend object at 0x74a494f24980&gt;
 </pre></div>
 </div>
 </section>
@@ -1272,7 +1271,7 @@ and targets <em>across</em> connections.</p>
 </aside>
 </aside>
 </div>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 22.088 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 20.423 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-granger-causality-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../_downloads/bc4fcabe78bb61cbb3c5dd027303b4da/granger_causality.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">granger_causality.ipynb</span></code></a></p>
@@ -1368,7 +1367,7 @@ and targets <em>across</em> connections.</p>
 
   <p class="copyright">
     
-      © Copyright 2021-2026, MNE Developers. Last updated on 2026-11-28.
+      © Copyright 2021-2026, MNE Developers. Last updated on 2026-12-01.
       <br/>
     
   </p>

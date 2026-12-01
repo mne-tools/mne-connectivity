@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>mne_connectivity.viz._3d &#8212; MNE-Connectivity 0.10.0.dev75+g51bdcd29b documentation</title>
+    <title>mne_connectivity.viz._3d &#8212; MNE-Connectivity 0.10.0.dev76+gbb38bd0ba documentation</title>
   
   
   
@@ -43,7 +43,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../_static/documentation_options.js?v=04c06d09"></script>
+    <script src="../../../_static/documentation_options.js?v=ddb8c965"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -133,7 +133,7 @@
   
   
   
-    <p class="title logo__title">MNE-Connectivity 0.10.0.dev75+g51bdcd29b documentation</p>
+    <p class="title logo__title">MNE-Connectivity 0.10.0.dev76+gbb38bd0ba documentation</p>
   
 </a></div>
     
@@ -451,8 +451,10 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">mne</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">mne.io.constants</span><span class="w"> </span><span class="kn">import</span> <span class="n">FIFF</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">mne.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">_validate_type</span><span class="p">,</span> <span class="n">fill_doc</span><span class="p">,</span> <span class="n">verbose</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">mne.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">_validate_type</span><span class="p">,</span> <span class="n">verbose</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">mne.utils.check</span><span class="w"> </span><span class="kn">import</span> <span class="n">_check_option</span>
 
+<span class="kn">from</span><span class="w"> </span><span class="nn">..utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">fill_doc</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.helpers</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">_check_data_is_real</span><span class="p">,</span>
     <span class="n">_check_info</span><span class="p">,</span>
@@ -468,10 +470,12 @@
 <a class="viewcode-back" href="../../../generated/mne_connectivity.viz.plot_sensors_connectivity.html#mne_connectivity.viz.plot_sensors_connectivity">[docs]</a>
 <span class="nd">@fill_doc</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">plot_sensors_connectivity</span><span class="p">(</span>
-    <span class="n">info</span><span class="p">,</span>
     <span class="n">con</span><span class="p">,</span>
-    <span class="n">picks</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
     <span class="o">*</span><span class="p">,</span>
+    <span class="n">info</span><span class="p">,</span>
+    <span class="n">picks</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="n">selection</span><span class="o">=</span><span class="s2">"both"</span><span class="p">,</span>
+    <span class="n">exclude</span><span class="o">=</span><span class="s2">"bads"</span><span class="p">,</span>
     <span class="n">cbar_label</span><span class="o">=</span><span class="s2">"Connectivity"</span><span class="p">,</span>
     <span class="n">n_con</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span>
     <span class="n">cmap</span><span class="o">=</span><span class="s2">"RdBu"</span><span class="p">,</span>
@@ -481,28 +485,30 @@
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
-<span class="sd">    info : mne.Info</span>
-<span class="sd">        The measurement info, containing the locations of all channels in</span>
-<span class="sd">        ``con.names``. Connections involving channels marked as bad in ``info`` are</span>
-<span class="sd">        not shown.</span>
 <span class="sd">    con : ~mne_connectivity.Connectivity</span>
 <span class="sd">        The connectivity data to plot.</span>
 
 <span class="sd">        .. versionchanged:: 1.0</span>
-<span class="sd">           Arrays are no longer supported.</span>
-<span class="sd">    picks : str | array_like | slice | None</span>
-<span class="sd">        Channels to include in the plot. Connections involving any of these channels</span>
-<span class="sd">        are shown. Slices and lists of integers are interpreted as indices of the</span>
-<span class="sd">        channels in ``con.names``. In lists, channel type strings (e.g.,</span>
-<span class="sd">        ``['meg', 'eeg']``) pick channels of those types, and channel name strings</span>
-<span class="sd">        (e.g., ``['MEG0111', 'MEG2623']``) pick the given channels. Can also be the</span>
-<span class="sd">        string values ``'all'`` to pick all channels, or ``'data'`` to pick data</span>
-<span class="sd">        channels. None (default) picks all good channels.</span>
+<span class="sd">           Arrays are no longer supported, and ``con`` is now the first parameter.</span>
+<span class="sd">    info : mne.Info</span>
+<span class="sd">        The measurement info, containing the locations of all channels in</span>
+<span class="sd">        ``con.names``. Connections involving channels marked as bad in ``info`` are</span>
+<span class="sd">        not shown.</span>
+
+<span class="sd">        .. versionchanged:: 1.0</span>
+<span class="sd">           Now a keyword-only parameter.</span>
+<span class="sd">    %(viz_picks)s</span>
 
 <span class="sd">        .. versionchanged:: 1.0</span>
 <span class="sd">           Selects the channels whose connections are shown, as in</span>
 <span class="sd">           :func:`~mne_connectivity.viz.plot_connectivity`, instead of the channels</span>
 <span class="sd">           in ``info`` that correspond to the rows of an array.</span>
+<span class="sd">    %(viz_selection)s</span>
+
+<span class="sd">        .. versionadded:: 1.0</span>
+<span class="sd">    %(viz_exclude)s</span>
+
+<span class="sd">        .. versionadded:: 1.0</span>
 <span class="sd">    cbar_label : str</span>
 <span class="sd">        Label for the colorbar.</span>
 <span class="sd">    n_con : int</span>
@@ -532,6 +538,7 @@
 
     <span class="n">_validate_type</span><span class="p">(</span><span class="n">info</span><span class="p">,</span> <span class="s2">"info"</span><span class="p">)</span>
     <span class="n">_validate_type</span><span class="p">(</span><span class="n">con</span><span class="p">,</span> <span class="n">Connectivity</span><span class="p">,</span> <span class="s2">"`con`"</span><span class="p">,</span> <span class="s2">"Connectivity"</span><span class="p">)</span>
+    <span class="n">_check_option</span><span class="p">(</span><span class="s2">"selection"</span><span class="p">,</span> <span class="n">selection</span><span class="p">,</span> <span class="p">[</span><span class="s2">"both"</span><span class="p">,</span> <span class="s2">"seeds"</span><span class="p">,</span> <span class="s2">"targets"</span><span class="p">])</span>
     <span class="n">_check_data_is_real</span><span class="p">(</span><span class="n">con</span><span class="o">.</span><span class="n">get_data</span><span class="p">(</span><span class="s2">"raveled"</span><span class="p">))</span>
     <span class="n">_check_info</span><span class="p">(</span><span class="n">info</span><span class="p">,</span> <span class="n">con</span><span class="o">.</span><span class="n">names</span><span class="p">)</span>
     <span class="c1"># keep only the channels in con, in the same order, for the sensor locations</span>
@@ -546,7 +553,9 @@
         <span class="p">)</span>
 
     <span class="c1"># Get the strongest n_con connections</span>
-    <span class="n">ii</span><span class="p">,</span> <span class="n">jj</span><span class="p">,</span> <span class="n">con_val</span> <span class="o">=</span> <span class="n">_get_strongest_connections</span><span class="p">(</span><span class="n">con</span><span class="p">,</span> <span class="n">info</span><span class="p">,</span> <span class="n">n_con</span><span class="p">,</span> <span class="n">picks</span><span class="o">=</span><span class="n">picks</span><span class="p">)</span>
+    <span class="n">ii</span><span class="p">,</span> <span class="n">jj</span><span class="p">,</span> <span class="n">con_val</span> <span class="o">=</span> <span class="n">_get_strongest_connections</span><span class="p">(</span>
+        <span class="n">con</span><span class="p">,</span> <span class="n">info</span><span class="p">,</span> <span class="n">n_con</span><span class="p">,</span> <span class="n">picks</span><span class="o">=</span><span class="n">picks</span><span class="p">,</span> <span class="n">selection</span><span class="o">=</span><span class="n">selection</span><span class="p">,</span> <span class="n">exclude</span><span class="o">=</span><span class="n">exclude</span>
+    <span class="p">)</span>
 
     <span class="c1"># Remove close connections</span>
     <span class="n">sens_loc</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">ch</span><span class="p">[</span><span class="s2">"loc"</span><span class="p">][:</span><span class="mi">3</span><span class="p">]</span> <span class="k">for</span> <span class="n">ch</span> <span class="ow">in</span> <span class="n">info</span><span class="p">[</span><span class="s2">"chs"</span><span class="p">]])</span>
@@ -611,7 +620,9 @@
 
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_get_strongest_connections</span><span class="p">(</span><span class="n">con</span><span class="p">,</span> <span class="n">info</span><span class="p">,</span> <span class="n">n_con</span><span class="p">,</span> <span class="n">picks</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_get_strongest_connections</span><span class="p">(</span>
+    <span class="n">con</span><span class="p">,</span> <span class="n">info</span><span class="p">,</span> <span class="n">n_con</span><span class="p">,</span> <span class="n">picks</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">selection</span><span class="o">=</span><span class="s2">"both"</span><span class="p">,</span> <span class="n">exclude</span><span class="o">=</span><span class="s2">"bads"</span>
+<span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Get the seeds, targets, and values of the strongest connections to plot.</span>
 
 <span class="sd">    Strength is the absolute value. Trivial self-connections, the duplicate half of</span>
@@ -626,7 +637,7 @@
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Multivariate connectivity is not supported."</span><span class="p">)</span>
     <span class="n">keep</span> <span class="o">=</span> <span class="o">~</span><span class="n">duplicate_cons_mask</span>
     <span class="n">picked</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>
-    <span class="n">picked</span><span class="p">[</span><span class="n">_handle_picks</span><span class="p">(</span><span class="n">picks</span><span class="p">,</span> <span class="s2">"bads"</span><span class="p">,</span> <span class="n">info</span><span class="p">,</span> <span class="n">indices</span><span class="p">,</span> <span class="n">is_multivar</span><span class="p">,</span> <span class="s2">"both"</span><span class="p">)]</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="n">picked</span><span class="p">[</span><span class="n">_handle_picks</span><span class="p">(</span><span class="n">picks</span><span class="p">,</span> <span class="n">exclude</span><span class="p">,</span> <span class="n">info</span><span class="p">,</span> <span class="n">indices</span><span class="p">,</span> <span class="n">is_multivar</span><span class="p">,</span> <span class="n">selection</span><span class="p">)]</span> <span class="o">=</span> <span class="kc">True</span>
     <span class="n">keep</span> <span class="o">&amp;=</span> <span class="n">picked</span>
     <span class="n">data</span><span class="p">,</span> <span class="n">seeds</span><span class="p">,</span> <span class="n">targets</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="n">keep</span><span class="p">],</span> <span class="n">indices</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="n">keep</span><span class="p">],</span> <span class="n">indices</span><span class="p">[</span><span class="mi">1</span><span class="p">][</span><span class="n">keep</span><span class="p">]</span>
     <span class="n">order</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">data</span><span class="p">),</span> <span class="n">kind</span><span class="o">=</span><span class="s2">"stable"</span><span class="p">)[:</span><span class="n">n_con</span><span class="p">]</span>
@@ -672,7 +683,7 @@
 
   <p class="copyright">
     
-      © Copyright 2021-2026, MNE Developers. Last updated on 2026-11-28.
+      © Copyright 2021-2026, MNE Developers. Last updated on 2026-12-01.
       <br/>
     
   </p>

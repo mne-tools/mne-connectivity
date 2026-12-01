@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>mne_connectivity.viz.plot_sensors_connectivity &#8212; MNE-Connectivity 0.10.0.dev75+g51bdcd29b documentation</title>
+    <title>mne_connectivity.viz.plot_sensors_connectivity &#8212; MNE-Connectivity 0.10.0.dev76+gbb38bd0ba documentation</title>
   
   
   
@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../_static/documentation_options.js?v=04c06d09"></script>
+    <script src="../_static/documentation_options.js?v=ddb8c965"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -136,7 +136,7 @@
   
   
   
-    <p class="title logo__title">MNE-Connectivity 0.10.0.dev75+g51bdcd29b documentation</p>
+    <p class="title logo__title">MNE-Connectivity 0.10.0.dev76+gbb38bd0ba documentation</p>
   
 </a></div>
     
@@ -510,31 +510,51 @@
 <h1>mne_connectivity.viz.plot_sensors_connectivity<a class="headerlink" href="#mne-connectivity-viz-plot-sensors-connectivity" title="Link to this heading">#</a></h1>
 <dl class="py function">
 <dt class="sig sig-object py" id="mne_connectivity.viz.plot_sensors_connectivity">
-<span class="sig-prename descclassname"><span class="pre">mne_connectivity.viz.</span></span><span class="sig-name descname"><span class="pre">plot_sensors_connectivity</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">info</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">con</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">picks</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">cbar_label</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'Connectivity'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_con</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">20</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cmap</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'RdBu'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_distance</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.05</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/mne_connectivity/viz/_3d.html#plot_sensors_connectivity"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#mne_connectivity.viz.plot_sensors_connectivity" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">mne_connectivity.viz.</span></span><span class="sig-name descname"><span class="pre">plot_sensors_connectivity</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">con</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">info</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">picks</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">selection</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'both'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">exclude</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'bads'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cbar_label</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'Connectivity'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_con</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">20</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cmap</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'RdBu'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_distance</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.05</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/mne_connectivity/viz/_3d.html#plot_sensors_connectivity"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#mne_connectivity.viz.plot_sensors_connectivity" title="Link to this definition">#</a></dt>
 <dd><p>Visualize the sensor connectivity in 3D.</p>
 <dl class="field-list">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><dl>
+<dt><strong>con</strong><span class="classifier"><a class="reference internal" href="mne_connectivity.Connectivity.html#mne_connectivity.Connectivity" title="mne_connectivity.Connectivity"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Connectivity</span></code></a></span></dt><dd><p>The connectivity data to plot.</p>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.0: </span>Arrays are no longer supported, and <code class="docutils literal notranslate"><span class="pre">con</span></code> is now the first parameter.</p>
+</div>
+</dd>
 <dt><strong>info</strong><span class="classifier"><a class="reference external" href="https://mne.tools/dev/generated/mne.Info.html#mne.Info" title="(in MNE v1.14)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mne.Info</span></code></a></span></dt><dd><p>The measurement info, containing the locations of all channels in
 <code class="docutils literal notranslate"><span class="pre">con.names</span></code>. Connections involving channels marked as bad in <code class="docutils literal notranslate"><span class="pre">info</span></code> are
 not shown.</p>
-</dd>
-<dt><strong>con</strong><span class="classifier"><a class="reference internal" href="mne_connectivity.Connectivity.html#mne_connectivity.Connectivity" title="mne_connectivity.Connectivity"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Connectivity</span></code></a></span></dt><dd><p>The connectivity data to plot.</p>
 <div class="versionchanged">
-<p><span class="versionmodified changed">Changed in version 1.0: </span>Arrays are no longer supported.</p>
+<p><span class="versionmodified changed">Changed in version 1.0: </span>Now a keyword-only parameter.</p>
 </div>
 </dd>
-<dt><strong>picks</strong><span class="classifier"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="docutils literal notranslate"><span class="pre">str</span></code></a> | <a class="reference external" href="https://numpy.org/doc/stable/glossary.html#term-array_like" title="(in NumPy v2.5)"><span>array_like</span></a> | <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#slice" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">slice</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="docutils literal notranslate"><span class="pre">None</span></code></a></span></dt><dd><p>Channels to include in the plot. Connections involving any of these channels
-are shown. Slices and lists of integers are interpreted as indices of the
-channels in <code class="docutils literal notranslate"><span class="pre">con.names</span></code>. In lists, channel type strings (e.g.,
-<code class="docutils literal notranslate"><span class="pre">['meg',</span> <span class="pre">'eeg']</span></code>) pick channels of those types, and channel name strings
-(e.g., <code class="docutils literal notranslate"><span class="pre">['MEG0111',</span> <span class="pre">'MEG2623']</span></code>) pick the given channels. Can also be the
-string values <code class="docutils literal notranslate"><span class="pre">'all'</span></code> to pick all channels, or <code class="docutils literal notranslate"><span class="pre">'data'</span></code> to pick data
-channels. None (default) picks all good channels.</p>
+<dt><strong>picks</strong><span class="classifier"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="docutils literal notranslate"><span class="pre">str</span></code></a> | <a class="reference external" href="https://numpy.org/doc/stable/glossary.html#term-array_like" title="(in NumPy v2.5)"><span>array_like</span></a> | <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#slice" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">slice</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="docutils literal notranslate"><span class="pre">None</span></code></a></span></dt><dd><p>Channels to include in the plot. Connections involving these channels will be
+included, based on <code class="docutils literal notranslate"><span class="pre">selection</span></code>. Slices and lists of integers will be interpreted
+as channel indices. In lists, channel type strings (e.g., <code class="docutils literal notranslate"><span class="pre">['meg',</span> <span class="pre">'eeg']</span></code>) will
+pick channels of those types, channel name strings (e.g.,
+<code class="docutils literal notranslate"><span class="pre">['MEG0111',</span> <span class="pre">'MEG2623']</span></code>) will pick the given channels. Can also be the string
+values <code class="docutils literal notranslate"><span class="pre">'all'</span></code> to pick all channels, or <code class="docutils literal notranslate"><span class="pre">'data'</span></code> to pick data channels. None
+(default) will pick any good channels. Note that channels in <code class="docutils literal notranslate"><span class="pre">info['bads']</span></code> will
+be included if their names or indices are explicitly provided.</p>
 <div class="versionchanged">
 <p><span class="versionmodified changed">Changed in version 1.0: </span>Selects the channels whose connections are shown, as in
 <a class="reference internal" href="mne_connectivity.viz.plot_connectivity.html#mne_connectivity.viz.plot_connectivity" title="mne_connectivity.viz.plot_connectivity"><code class="xref py py-func docutils literal notranslate"><span class="pre">plot_connectivity()</span></code></a>, instead of the channels
 in <code class="docutils literal notranslate"><span class="pre">info</span></code> that correspond to the rows of an array.</p>
+</div>
+</dd>
+<dt><strong>selection</strong><span class="classifier"><code class="docutils literal notranslate"><span class="pre">'seeds'</span></code> | <code class="docutils literal notranslate"><span class="pre">'targets'</span></code> | <code class="docutils literal notranslate"><span class="pre">'both'</span></code></span></dt><dd><p>What the <code class="docutils literal notranslate"><span class="pre">picks</span></code> parameter will be applied to. If <code class="docutils literal notranslate"><span class="pre">'seeds'</span></code>, only connections
+within the seed channels matchinng <code class="docutils literal notranslate"><span class="pre">picks</span></code> will be included. If <code class="docutils literal notranslate"><span class="pre">'targets'</span></code>,
+only connections within the target channels matching <code class="docutils literal notranslate"><span class="pre">picks</span></code> will be included. If
+<code class="docutils literal notranslate"><span class="pre">'both'</span></code>, connections will be included if either the seed or target channels match
+<code class="docutils literal notranslate"><span class="pre">picks</span></code>. Ignored if <code class="docutils literal notranslate"><span class="pre">picks</span></code> is <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.0.</span></p>
+</div>
+</dd>
+<dt><strong>exclude</strong><span class="classifier"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="docutils literal notranslate"><span class="pre">list</span></code></a> of <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="docutils literal notranslate"><span class="pre">str</span></code></a> | <code class="docutils literal notranslate"><span class="pre">'bads'</span></code></span></dt><dd><p>Channel names to exclude from plotting. All connections involving these channels
+will be excluded. If <code class="docutils literal notranslate"><span class="pre">'bads'</span></code> (default), channels in <code class="docutils literal notranslate"><span class="pre">info['bads']</span></code> are
+excluded.</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.0.</span></p>
 </div>
 </dd>
 <dt><strong>cbar_label</strong><span class="classifier"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="docutils literal notranslate"><span class="pre">str</span></code></a></span></dt><dd><p>Label for the colorbar.</p>
@@ -644,7 +664,7 @@ them, in meters. Default is 0.05 (i.e. 5 cm).</p>
 
   <p class="copyright">
     
-      © Copyright 2021-2026, MNE Developers. Last updated on 2026-11-28.
+      © Copyright 2021-2026, MNE Developers. Last updated on 2026-12-01.
       <br/>
     
   </p>

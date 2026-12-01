@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Visualising spatial contributions to multivariate connectivity &#8212; MNE-Connectivity 0.10.0.dev75+g51bdcd29b documentation</title>
+    <title>Visualising spatial contributions to multivariate connectivity &#8212; MNE-Connectivity 0.10.0.dev76+gbb38bd0ba documentation</title>
   
   
   
@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../_static/documentation_options.js?v=04c06d09"></script>
+    <script src="../../_static/documentation_options.js?v=ddb8c965"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -137,7 +137,7 @@
   
   
   
-    <p class="title logo__title">MNE-Connectivity 0.10.0.dev75+g51bdcd29b documentation</p>
+    <p class="title logo__title">MNE-Connectivity 0.10.0.dev76+gbb38bd0ba documentation</p>
   
 </a></div>
     
@@ -596,6 +596,8 @@ Current compensation grade : 0
 Removing 5 compensators from info because not all compensation channels were picked.
 Reading 0 ... 72000  =      0.000 ...    60.000 secs...
 Filtering raw data in 1 contiguous segment
+/home/circleci/project/examples/decoding/cohy_decomposition_plotting.py:83: FutureWarning: `notch_widths=None` will change from `freqs / 200` to `freqs / 100` in MNE 1.15. Consider specifying `notch_widths` explicitly to avoid this warning.
+  raw.notch_filter(50)
 Setting up band-stop filter from 49 - 51 Hz
 
 FIR filter parameters
@@ -655,22 +657,17 @@ our connectivity frequency band of interest to be 20-30 Hz. See
 Computing cross-spectral density from epochs...
 
   0%|          | CSD epoch blocks : 0/30 [00:00&lt;?,       ?it/s]
-  7%|▋         | CSD epoch blocks : 2/30 [00:00&lt;00:00,  110.82it/s]
- 13%|█▎        | CSD epoch blocks : 4/30 [00:00&lt;00:00,  114.69it/s]
- 20%|██        | CSD epoch blocks : 6/30 [00:00&lt;00:00,  112.59it/s]
- 27%|██▋       | CSD epoch blocks : 8/30 [00:00&lt;00:00,  112.13it/s]
- 33%|███▎      | CSD epoch blocks : 10/30 [00:00&lt;00:00,  109.52it/s]
- 40%|████      | CSD epoch blocks : 12/30 [00:00&lt;00:00,  110.58it/s]
- 47%|████▋     | CSD epoch blocks : 14/30 [00:00&lt;00:00,  110.41it/s]
- 53%|█████▎    | CSD epoch blocks : 16/30 [00:00&lt;00:00,  108.44it/s]
- 60%|██████    | CSD epoch blocks : 18/30 [00:00&lt;00:00,  106.97it/s]
- 67%|██████▋   | CSD epoch blocks : 20/30 [00:00&lt;00:00,  108.07it/s]
- 73%|███████▎  | CSD epoch blocks : 22/30 [00:00&lt;00:00,  108.41it/s]
- 80%|████████  | CSD epoch blocks : 24/30 [00:00&lt;00:00,  107.96it/s]
- 87%|████████▋ | CSD epoch blocks : 26/30 [00:00&lt;00:00,  107.91it/s]
- 93%|█████████▎| CSD epoch blocks : 28/30 [00:00&lt;00:00,  107.14it/s]
-100%|██████████| CSD epoch blocks : 30/30 [00:00&lt;00:00,  107.54it/s]
-100%|██████████| CSD epoch blocks : 30/30 [00:00&lt;00:00,  107.77it/s]
+ 10%|█         | CSD epoch blocks : 3/30 [00:00&lt;00:00,  122.32it/s]
+ 20%|██        | CSD epoch blocks : 6/30 [00:00&lt;00:00,  128.14it/s]
+ 30%|███       | CSD epoch blocks : 9/30 [00:00&lt;00:00,  132.16it/s]
+ 40%|████      | CSD epoch blocks : 12/30 [00:00&lt;00:00,  133.00it/s]
+ 50%|█████     | CSD epoch blocks : 15/30 [00:00&lt;00:00,  133.98it/s]
+ 60%|██████    | CSD epoch blocks : 18/30 [00:00&lt;00:00,  134.79it/s]
+ 70%|███████   | CSD epoch blocks : 21/30 [00:00&lt;00:00,  134.11it/s]
+ 80%|████████  | CSD epoch blocks : 24/30 [00:00&lt;00:00,  135.07it/s]
+ 90%|█████████ | CSD epoch blocks : 27/30 [00:00&lt;00:00,  135.93it/s]
+100%|██████████| CSD epoch blocks : 30/30 [00:00&lt;00:00,  136.51it/s]
+100%|██████████| CSD epoch blocks : 30/30 [00:00&lt;00:00,  135.80it/s]
 [done]
 Computing MIC for connection 1 of 1
 </pre></div>
@@ -1850,7 +1847,7 @@ lead to very incorrect interpretations of the data <a class="footnote-reference 
 </aside>
 </aside>
 </div>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 4.689 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 4.325 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-decoding-cohy-decomposition-plotting-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/819c147b4978939946b15bdfb484fb24/cohy_decomposition_plotting.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">cohy_decomposition_plotting.ipynb</span></code></a></p>
@@ -1945,7 +1942,7 @@ lead to very incorrect interpretations of the data <a class="footnote-reference 
 
   <p class="copyright">
     
-      © Copyright 2021-2026, MNE Developers. Last updated on 2026-11-28.
+      © Copyright 2021-2026, MNE Developers. Last updated on 2026-12-01.
       <br/>
     
   </p>
