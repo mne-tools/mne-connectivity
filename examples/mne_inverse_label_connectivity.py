@@ -101,6 +101,7 @@ stcs = apply_inverse_epochs(
 
 # Get labels for FreeSurfer 'aparc' cortical parcellation with 34 labels/hemi
 labels = mne.read_labels_from_annot("sample", parc="aparc", subjects_dir=subjects_dir)
+label_names = [label.name for label in labels]
 label_colors = [label.color for label in labels]
 
 # Average the source estimates within each label using sign-flips to reduce
@@ -116,7 +117,7 @@ sfreq = raw.info["sfreq"]  # the sampling frequency
 con_methods = ["pli", "wpli2_debiased", "ciplv"]
 con = spectral_connectivity_epochs(
     label_ts,
-    names=[label.name for label in labels],
+    names=label_names,
     method=con_methods,
     mode="multitaper",
     sfreq=sfreq,
@@ -138,8 +139,6 @@ for method, c in zip(con_methods, con):
 # Now, we visualize this connectivity using a circular graph layout.
 
 # First, we reorder the labels based on their location in the left hemi
-label_names = [label.name for label in labels]
-
 lh_labels = [name for name in label_names if name.endswith("lh")]
 
 # Get the y-location of the label
