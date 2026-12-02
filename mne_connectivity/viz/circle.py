@@ -70,11 +70,7 @@ def plot_circle_connectivity(
 
         .. versionchanged:: 1.0
            Arrays are no longer supported, so the ``indices`` parameter was removed.
-    info : mne.Info | None
-        The :class:`mne.Info` object with information about the channels, used to
-        identify bad channels and to pick channels by type. Connections involving bad
-        channels are not shown. If ``None`` (default), all channels are assumed to be
-        good ``'misc'`` channels.
+    %(viz_info_circle)s
 
         .. versionadded:: 1.0
     %(viz_picks)s
