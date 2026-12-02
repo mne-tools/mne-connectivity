@@ -25,7 +25,7 @@ from mne.minimum_norm import apply_inverse_epochs, read_inverse_operator
 from mne.viz import circular_layout
 
 from mne_connectivity import spectral_connectivity_epochs
-from mne_connectivity.viz import plot_connectivity_circle
+from mne_connectivity.viz import plot_circle_connectivity
 
 print(__doc__)
 
@@ -166,7 +166,7 @@ node_angles = circular_layout(
 # Plot the graph using node colors from the FreeSurfer parcellation. We only
 # show the 300 strongest connections.
 fig, ax = plt.subplots(figsize=(8, 8), facecolor="black", subplot_kw=dict(polar=True))
-plot_connectivity_circle(
+plot_circle_connectivity(
     con_res["pli"],
     n_lines=300,
     node_angles=node_angles,
@@ -255,7 +255,7 @@ for start, stop in zip(group_starts, group_starts[1:] + [len(lobe_order)]):
     lobe_names[label_names.index(middle)] = lobe_of[middle[:-3]]
 
 fig, ax = plt.subplots(figsize=(8, 8), facecolor="black", subplot_kw=dict(polar=True))
-plot_connectivity_circle(
+plot_circle_connectivity(
     con_res["pli"],
     node_aliases=dict(enumerate(lobe_names)),
     n_lines=300,
@@ -281,7 +281,7 @@ fig, axes = plt.subplots(
 )
 no_names = {idx: "" for idx in range(len(label_names))}
 for ax, method in zip(axes, con_methods):
-    plot_connectivity_circle(
+    plot_circle_connectivity(
         con_res[method],
         node_aliases=no_names,
         n_lines=300,

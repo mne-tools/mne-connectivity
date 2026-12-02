@@ -28,7 +28,7 @@ from .helpers import (
 # TODO VERSION when matplotlib >= 3.10 is the minimum, always use "berlin" on dark
 # backgrounds: drop the "RdBu_r" fallback below and its mention in the docstring
 @fill_doc
-def plot_connectivity_circle(
+def plot_circle_connectivity(
     con,
     *,
     info=None,

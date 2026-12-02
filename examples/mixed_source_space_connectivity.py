@@ -24,7 +24,7 @@ from mne.minimum_norm import apply_inverse_epochs, make_inverse_operator
 from mne.viz import circular_layout
 
 from mne_connectivity import spectral_connectivity_epochs
-from mne_connectivity.viz import plot_connectivity_circle
+from mne_connectivity.viz import plot_circle_connectivity
 
 # Set directories
 data_path = sample.data_path()
@@ -189,7 +189,7 @@ node_angles = circular_layout(
 # show the 300 strongest connections.
 con = con.combine_freqs()  # average over the frequencies of the band
 fig, ax = plt.subplots(figsize=(8, 8), facecolor="black", subplot_kw=dict(polar=True))
-plot_connectivity_circle(
+plot_circle_connectivity(
     con,
     node_aliases=dict(enumerate(label_names)),
     n_lines=300,
