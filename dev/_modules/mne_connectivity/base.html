@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>mne_connectivity.base &#8212; MNE-Connectivity 0.10.0.dev76+gbb38bd0ba documentation</title>
+    <title>mne_connectivity.base &#8212; MNE-Connectivity 0.10.0.dev77+ga4aa1b1dc documentation</title>
   
   
   
@@ -43,7 +43,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../_static/documentation_options.js?v=ddb8c965"></script>
+    <script src="../../_static/documentation_options.js?v=e2b825a6"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -133,7 +133,7 @@
   
   
   
-    <p class="title logo__title">MNE-Connectivity 0.10.0.dev76+gbb38bd0ba documentation</p>
+    <p class="title logo__title">MNE-Connectivity 0.10.0.dev77+ga4aa1b1dc documentation</p>
   
 </a></div>
     
@@ -465,7 +465,7 @@
     <span class="n">_prepare_xarray_mne_data_structures</span><span class="p">,</span>
     <span class="n">fill_doc</span><span class="p">,</span>
 <span class="p">)</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">mne_connectivity.viz</span><span class="w"> </span><span class="kn">import</span> <span class="n">plot_connectivity_circle</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">mne_connectivity.viz</span><span class="w"> </span><span class="kn">import</span> <span class="n">plot_circle_connectivity</span>
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">SpectralMixin</span><span class="p">:</span>
@@ -1431,11 +1431,9 @@
         <span class="c1"># rename the new names</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_obj</span><span class="o">.</span><span class="n">attrs</span><span class="p">[</span><span class="s2">"node_names"</span><span class="p">]</span> <span class="o">=</span> <span class="n">names</span>
 
-    <span class="nd">@copy_function_doc_to_method_doc</span><span class="p">(</span><span class="n">plot_connectivity_circle</span><span class="p">)</span>
+    <span class="nd">@copy_function_doc_to_method_doc</span><span class="p">(</span><span class="n">plot_circle_connectivity</span><span class="p">)</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">plot_circle</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
-        <span class="k">return</span> <span class="n">plot_connectivity_circle</span><span class="p">(</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">get_data</span><span class="p">(),</span> <span class="n">node_names</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">names</span><span class="p">,</span> <span class="n">indices</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">indices</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span>
-        <span class="p">)</span>
+        <span class="k">return</span> <span class="n">plot_circle_connectivity</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
 
     <span class="nd">@verbose</span>
     <span class="nd">@fill_doc</span>
@@ -2088,7 +2086,7 @@
 
   <p class="copyright">
     
-      © Copyright 2021-2026, MNE Developers. Last updated on 2026-12-01.
+      © Copyright 2021-2026, MNE Developers. Last updated on 2026-12-03.
       <br/>
     
   </p>

@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>mne_connectivity.viz.circle &#8212; MNE-Connectivity 0.10.0.dev76+gbb38bd0ba documentation</title>
+    <title>mne_connectivity.viz.circle &#8212; MNE-Connectivity 0.10.0.dev77+ga4aa1b1dc documentation</title>
   
   
   
@@ -43,7 +43,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../_static/documentation_options.js?v=ddb8c965"></script>
+    <script src="../../../_static/documentation_options.js?v=e2b825a6"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -133,7 +133,7 @@
   
   
   
-    <p class="title logo__title">MNE-Connectivity 0.10.0.dev76+gbb38bd0ba documentation</p>
+    <p class="title logo__title">MNE-Connectivity 0.10.0.dev77+ga4aa1b1dc documentation</p>
   
 </a></div>
     
@@ -443,21 +443,38 @@
 <span class="c1"># License: Simplified BSD</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">mne</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">matplotlib.colors</span><span class="w"> </span><span class="kn">import</span> <span class="n">to_rgb</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">mne.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">_validate_type</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">mne.utils.check</span><span class="w"> </span><span class="kn">import</span> <span class="n">_check_option</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">mne.viz.circle</span><span class="w"> </span><span class="kn">import</span> <span class="n">_plot_connectivity_circle</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">.helpers</span><span class="w"> </span><span class="kn">import</span> <span class="n">_setup_cmap</span><span class="p">,</span> <span class="n">_setup_vmin_vmax</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">..utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">fill_doc</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.helpers</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">_check_data_is_real</span><span class="p">,</span>
+    <span class="n">_check_info</span><span class="p">,</span>
+    <span class="n">_get_node_names_and_indices</span><span class="p">,</span>
+    <span class="n">_handle_data_and_indices</span><span class="p">,</span>
+    <span class="n">_handle_picks</span><span class="p">,</span>
+    <span class="n">_setup_cmap</span><span class="p">,</span>
+    <span class="n">_setup_vmin_vmax</span><span class="p">,</span>
+<span class="p">)</span>
 
 
 <span class="c1"># TODO VERSION when matplotlib &gt;= 3.10 is the minimum, always use "berlin" on dark</span>
 <span class="c1"># backgrounds: drop the "RdBu_r" fallback below and its mention in the docstring</span>
-<div class="viewcode-block" id="plot_connectivity_circle">
-<a class="viewcode-back" href="../../../generated/mne_connectivity.viz.plot_connectivity_circle.html#mne_connectivity.viz.plot_connectivity_circle">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">plot_connectivity_circle</span><span class="p">(</span>
+<div class="viewcode-block" id="plot_circle_connectivity">
+<a class="viewcode-back" href="../../../generated/mne_connectivity.viz.plot_circle_connectivity.html#mne_connectivity.viz.plot_circle_connectivity">[docs]</a>
+<span class="nd">@fill_doc</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">plot_circle_connectivity</span><span class="p">(</span>
     <span class="n">con</span><span class="p">,</span>
-    <span class="n">node_names</span><span class="p">,</span>
-    <span class="n">indices</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">info</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="n">picks</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="n">selection</span><span class="o">=</span><span class="s2">"both"</span><span class="p">,</span>
+    <span class="n">exclude</span><span class="o">=</span><span class="s2">"bads"</span><span class="p">,</span>
+    <span class="n">node_aliases</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
     <span class="n">n_lines</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
     <span class="n">node_angles</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
     <span class="n">node_width</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
@@ -487,20 +504,34 @@
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
-<span class="sd">    con : array | Connectivity</span>
-<span class="sd">        Connectivity scores. Can be a square matrix, or a 1D array. If a 1D array is</span>
-<span class="sd">        provided, ``indices`` has to be used to define the connection indices.</span>
-<span class="sd">    node_names : list of str</span>
-<span class="sd">        Node names. The order corresponds to the order in ``con``.</span>
-<span class="sd">    indices : tuple of array_like | None</span>
-<span class="sd">        Two arrays with indices of connections for which the connections strengths are</span>
-<span class="sd">        defined in ``con``. Only needed if ``con`` is a 1D array.</span>
+<span class="sd">    con : ~mne_connectivity.Connectivity</span>
+<span class="sd">        The connectivity data to plot. Multivariate connectivity is not supported.</span>
+
+<span class="sd">        .. versionchanged:: 1.0</span>
+<span class="sd">           Arrays are no longer supported, so the ``indices`` parameter was removed.</span>
+<span class="sd">    %(viz_info_circle)s</span>
+
+<span class="sd">        .. versionadded:: 1.0</span>
+<span class="sd">    %(viz_picks)s</span>
+
+<span class="sd">        .. versionadded:: 1.0</span>
+<span class="sd">    %(viz_selection)s</span>
+
+<span class="sd">        .. versionadded:: 1.0</span>
+<span class="sd">    %(viz_exclude)s</span>
+
+<span class="sd">        .. versionadded:: 1.0</span>
+<span class="sd">    %(viz_node_aliases)s</span>
+
+<span class="sd">        .. versionadded:: 1.0</span>
+<span class="sd">           Replaces the ``node_names`` parameter.</span>
 <span class="sd">    n_lines : int | None</span>
 <span class="sd">        If not ``None``, only the ``n_lines`` strongest connections</span>
 <span class="sd">        (``strength=abs(con)``) are drawn.</span>
-<span class="sd">    node_angles : array, shape (n_node_names,) | None</span>
-<span class="sd">        Array with node positions in degrees. If ``None``, the nodes are equally spaced</span>
-<span class="sd">        on the circle. See :func:`mne.viz.circular_layout`.</span>
+<span class="sd">    node_angles : array, shape (n_nodes,) | None</span>
+<span class="sd">        Array with node positions in degrees, in the order of ``con.names``. If</span>
+<span class="sd">        ``None``, the nodes are equally spaced on the circle. See</span>
+<span class="sd">        :func:`mne.viz.circular_layout`.</span>
 <span class="sd">    node_width : float | None</span>
 <span class="sd">        Width of each node in degrees. If ``None``, the minimum angle between any two</span>
 <span class="sd">        nodes is used as the width.</span>
@@ -582,19 +613,43 @@
 
 <span class="sd">    If ``facecolor`` is not set via :func:`matplotlib.pyplot.savefig`, the figure</span>
 <span class="sd">    labels, title, and legend may be cut off in the output figure.</span>
+
+<span class="sd">    .. versionchanged:: 1.0</span>
+<span class="sd">       Renamed from ``plot_connectivity_circle``.</span>
 <span class="sd">    """</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">mne_connectivity.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseConnectivity</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">mne_connectivity</span><span class="w"> </span><span class="kn">import</span> <span class="n">Connectivity</span>
 
-    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">con</span><span class="p">,</span> <span class="n">BaseConnectivity</span><span class="p">):</span>
-        <span class="n">con</span> <span class="o">=</span> <span class="n">con</span><span class="o">.</span><span class="n">get_data</span><span class="p">()</span>
+    <span class="n">_validate_type</span><span class="p">(</span><span class="n">con</span><span class="p">,</span> <span class="n">Connectivity</span><span class="p">,</span> <span class="s2">"`con`"</span><span class="p">,</span> <span class="s2">"Connectivity"</span><span class="p">)</span>
+    <span class="n">_check_data_is_real</span><span class="p">(</span><span class="n">con</span><span class="o">.</span><span class="n">get_data</span><span class="p">(</span><span class="s2">"raveled"</span><span class="p">))</span>
+    <span class="n">_check_option</span><span class="p">(</span><span class="s2">"selection"</span><span class="p">,</span> <span class="n">selection</span><span class="p">,</span> <span class="p">[</span><span class="s2">"both"</span><span class="p">,</span> <span class="s2">"seeds"</span><span class="p">,</span> <span class="s2">"targets"</span><span class="p">])</span>
+    <span class="n">_validate_type</span><span class="p">(</span><span class="n">info</span><span class="p">,</span> <span class="p">(</span><span class="n">mne</span><span class="o">.</span><span class="n">Info</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span> <span class="s2">"`info`"</span><span class="p">,</span> <span class="s2">"mne.Info or None"</span><span class="p">)</span>
+    <span class="n">info</span> <span class="o">=</span> <span class="n">_check_info</span><span class="p">(</span><span class="n">info</span><span class="p">,</span> <span class="n">con</span><span class="o">.</span><span class="n">names</span><span class="p">)</span>
+    <span class="c1"># keep only the channels in con, in the same order, so that indices match</span>
+    <span class="n">info</span> <span class="o">=</span> <span class="n">mne</span><span class="o">.</span><span class="n">pick_info</span><span class="p">(</span>
+        <span class="n">info</span><span class="p">,</span> <span class="n">mne</span><span class="o">.</span><span class="n">pick_channels</span><span class="p">(</span><span class="n">info</span><span class="p">[</span><span class="s2">"ch_names"</span><span class="p">],</span> <span class="n">con</span><span class="o">.</span><span class="n">names</span><span class="p">,</span> <span class="n">ordered</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="p">)</span>
 
-    <span class="c1"># choose the colormap and limits</span>
-    <span class="n">con</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">con</span><span class="p">)</span>
-    <span class="k">if</span> <span class="n">con</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">2</span> <span class="ow">and</span> <span class="n">con</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="n">con</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]:</span>
-        <span class="n">values</span> <span class="o">=</span> <span class="n">con</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">tril_indices</span><span class="p">(</span><span class="n">con</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="o">-</span><span class="mi">1</span><span class="p">)]</span>
-    <span class="k">else</span><span class="p">:</span>
-        <span class="n">values</span> <span class="o">=</span> <span class="n">con</span><span class="o">.</span><span class="n">ravel</span><span class="p">()</span>
-    <span class="n">values</span> <span class="o">=</span> <span class="n">values</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">values</span><span class="p">)]</span>
+    <span class="c1"># get the connections to show: without trivial self-connections, the duplicate</span>
+    <span class="c1"># half of symmetric data, connections of bad channels, and unpicked connections</span>
+    <span class="n">data</span><span class="p">,</span> <span class="n">indices</span><span class="p">,</span> <span class="n">is_multivar</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">duplicate_cons_mask</span> <span class="o">=</span> <span class="n">_handle_data_and_indices</span><span class="p">(</span>
+        <span class="n">con</span><span class="p">,</span> <span class="n">info</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="n">is_multivar</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Multivariate connectivity is not supported."</span><span class="p">)</span>
+    <span class="n">node_names</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">_get_node_names_and_indices</span><span class="p">(</span><span class="n">con</span><span class="o">.</span><span class="n">names</span><span class="p">,</span> <span class="n">node_aliases</span><span class="p">,</span> <span class="n">indices</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
+    <span class="n">keep</span> <span class="o">=</span> <span class="o">~</span><span class="n">duplicate_cons_mask</span>
+    <span class="n">picked</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>
+    <span class="n">picked</span><span class="p">[</span><span class="n">_handle_picks</span><span class="p">(</span><span class="n">picks</span><span class="p">,</span> <span class="n">exclude</span><span class="p">,</span> <span class="n">info</span><span class="p">,</span> <span class="n">indices</span><span class="p">,</span> <span class="kc">False</span><span class="p">,</span> <span class="n">selection</span><span class="p">)]</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="n">keep</span> <span class="o">&amp;=</span> <span class="n">picked</span>
+    <span class="n">data</span><span class="p">,</span> <span class="n">indices</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="n">keep</span><span class="p">],</span> <span class="p">(</span><span class="n">indices</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="n">keep</span><span class="p">],</span> <span class="n">indices</span><span class="p">[</span><span class="mi">1</span><span class="p">][</span><span class="n">keep</span><span class="p">])</span>
+    <span class="k">if</span> <span class="n">data</span><span class="o">.</span><span class="n">size</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="s2">"There are no connections to plot. Check `picks`, `selection`, and "</span>
+            <span class="s2">"`exclude`, and the bad channels in `info`."</span>
+        <span class="p">)</span>
+
+    <span class="c1"># choose the colormap and limits from the connections that are drawn</span>
+    <span class="n">values</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">data</span><span class="p">)]</span>
     <span class="k">if</span> <span class="n">n_lines</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">values</span><span class="o">.</span><span class="n">size</span> <span class="o">&gt;</span> <span class="n">n_lines</span><span class="p">:</span>  <span class="c1"># only the strongest are drawn</span>
         <span class="n">values</span> <span class="o">=</span> <span class="n">values</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">values</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="n">np</span><span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">values</span><span class="p">))[</span><span class="o">-</span><span class="n">n_lines</span><span class="p">]]</span>
     <span class="n">vmin</span><span class="p">,</span> <span class="n">vmax</span> <span class="o">=</span> <span class="n">_setup_vmin_vmax</span><span class="p">(</span><span class="n">values</span><span class="p">,</span> <span class="n">vmin</span><span class="p">,</span> <span class="n">vmax</span><span class="p">)</span>
@@ -607,7 +662,7 @@
     <span class="p">)</span>
 
     <span class="k">return</span> <span class="n">_plot_connectivity_circle</span><span class="p">(</span>
-        <span class="n">con</span><span class="o">=</span><span class="n">con</span><span class="p">,</span>
+        <span class="n">con</span><span class="o">=</span><span class="n">data</span><span class="p">,</span>
         <span class="n">node_names</span><span class="o">=</span><span class="n">node_names</span><span class="p">,</span>
         <span class="n">indices</span><span class="o">=</span><span class="n">indices</span><span class="p">,</span>
         <span class="n">n_lines</span><span class="o">=</span><span class="n">n_lines</span><span class="p">,</span>
@@ -677,7 +732,7 @@
 
   <p class="copyright">
     
-      © Copyright 2021-2026, MNE Developers. Last updated on 2026-12-01.
+      © Copyright 2021-2026, MNE Developers. Last updated on 2026-12-03.
       <br/>
     
   </p>
