@@ -174,6 +174,9 @@ def plot_circle_connectivity(
 
     If ``facecolor`` is not set via :func:`matplotlib.pyplot.savefig`, the figure
     labels, title, and legend may be cut off in the output figure.
+
+    .. versionchanged:: 1.0
+       Renamed from ``plot_connectivity_circle``.
     """
     from mne_connectivity import Connectivity
 
