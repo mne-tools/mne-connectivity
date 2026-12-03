@@ -68,5 +68,7 @@ con = spectral_connectivity_epochs(
 )
 con = con.combine_freqs()  # average over the frequencies of the band
 
-# Now, visualize the connectivity in 3D:
+# These gradiometer connections share a single 3D figure. With mixed sensors,
+# connections such as EEG–EEG and EEG–DBS appear in separate figures. For a
+# symmetric matrix the order of the two sensor types does not define a new group.
 plot_sensors_connectivity(con, info=epochs.info)

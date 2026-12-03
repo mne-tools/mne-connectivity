@@ -176,12 +176,24 @@ def _get_con_info(ch_info, node_names, indices, node_indices, is_multivar):
     for seed, target in zip(*node_indices):
         con_names.append(f"{node_names[seed]} ~ {node_names[target]}")
 
+    con_info = mne.create_info(ch_names=con_names, sfreq=1.0, ch_types="misc")
+    # Can't store connectivity types in ch_types as they are not recognised
+    con_info["temp"] = dict(
+        con_types=_get_connection_types(ch_info, indices, is_multivar)
+    )
+    return con_info
+
+
+def _get_connection_types(ch_info, indices, is_multivar=False, *, is_symmetric=False):
+    """Get connection labels, ignoring endpoint order for symmetric matrices."""
     ch_types = ch_info.get_channel_types()
     con_types = []
     for seed, target in zip(*indices):
         if not is_multivar:
             seed_type = DEFAULTS["titles"][ch_types[seed]]
             target_type = DEFAULTS["titles"][ch_types[target]]
+            if is_symmetric and seed_type > target_type:
+                seed_type, target_type = target_type, seed_type
             con_types.append(f"{seed_type} ~ {target_type}")
         else:
             if isinstance(seed, np.ma.MaskedArray):
@@ -196,12 +208,7 @@ def _get_con_info(ch_info, node_names, indices, node_indices, is_multivar):
             )
             con_types.append(f"{', '.join(seed_types)} ~ {', '.join(target_types)}")
 
-    con_info = mne.create_info(ch_names=con_names, sfreq=1.0, ch_types="misc")
-    # Can't store connectivity types in ch_types as they are not recognised
-    con_info["temp"] = dict()
-    con_info["temp"]["con_types"] = np.array(con_types)
-
-    return con_info
+    return np.array(con_types)
 
 
 def _handle_picks(picks, exclude, ch_info, indices, is_multivar, selection):

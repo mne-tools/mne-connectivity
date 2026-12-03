@@ -57,6 +57,30 @@ def test_plot_sensors_connectivity(renderer):
     plot_sensors_connectivity(con, info=info, n_con=5)
 
 
+def test_sensor_connection_types(sensor_pairs, renderer_pyvistaqt):
+    """Check the endpoints of the actual tubes in each scene."""
+    con, info, expected = sensor_pairs
+    result = plot_sensors_connectivity(con, info=info)
+    scenes = result if isinstance(result, list) else [result]
+    assert len(scenes) == len(expected)
+    titles = []
+    for scene in scenes:
+        title = scene.plotter.renderer.actors.get("title")
+        title = "" if title is None else title.GetText(title.UpperLeft)
+        titles.append(title)
+        drawn = []
+        for actor in scene.plotter.renderer.GetActors():
+            if actor.GetMapper().GetScalarVisibility():  # tubes, not the white sensors
+                assert actor.GetMapper().GetScalarRange() == (0.25, 0.75)
+                drawn.append(tuple(np.rint(np.array(actor.GetBounds()[:2]) / 0.1)))
+        assert sorted(drawn) == expected[title]
+    assert set(titles) == expected.keys()
+    if len(expected) > 1:
+        # A type with no surviving connections does not create an empty scene.
+        single = plot_sensors_connectivity(con, info=info, min_distance=0.15)
+        assert single.plotter.scalar_bar.GetTitle() == "Connectivity"
+
+
 def test_plot_sensors_connectivity_errors():
     """Test `plot_sensors_connectivity` catches errors before plotting."""
     names = ["a", "b", "c", "d"]
@@ -119,7 +143,7 @@ def test_get_strongest_connections():
         [0.7, 0.3, 1.0, 0.4],
         [0.1, 0.9, 0.4, 1.0],
     ]
-    seeds, targets, values = _get_strongest_connections(all_to_all(dense), info, 3)
+    seeds, targets, values, _ = _get_strongest_connections(all_to_all(dense), info, 3)
     assert_array_equal(np.sort([seeds, targets], axis=0).T, [[1, 3], [0, 2], [2, 3]])
     assert_array_equal(values, [0.9, 0.7, 0.4])
 
@@ -128,13 +152,15 @@ def test_get_strongest_connections():
     dense[1, 0] = dense[0, 1] = -0.9
     dense[2, 1] = dense[1, 2] = 0.7
     dense[3, 2] = dense[2, 3] = 0.5
-    _, _, values = _get_strongest_connections(all_to_all(dense), info, 2)
+    _, _, values, _ = _get_strongest_connections(all_to_all(dense), info, 2)
     assert_array_equal(values, [-0.9, 0.7])
 
     # connections of bad channels are not shown
     info_bad = info.copy()
     info_bad["bads"] = ["b"]
-    seeds, targets, values = _get_strongest_connections(all_to_all(dense), info_bad, 1)
+    seeds, targets, values, _ = _get_strongest_connections(
+        all_to_all(dense), info_bad, 1
+    )
     assert_array_equal([seeds, targets], [[3], [2]])
     assert_array_equal(values, [0.5])
 
@@ -142,7 +168,7 @@ def test_get_strongest_connections():
     dense = np.arange(16.0).reshape(4, 4)
     dense = dense + dense.T  # symmetric
     np.fill_diagonal(dense, 0.0)
-    seeds, targets, _ = _get_strongest_connections(
+    seeds, targets, _, _ = _get_strongest_connections(
         all_to_all(dense), info, 6, picks=["a"]
     )
     assert_array_equal(np.sort([seeds, targets], axis=0).T, [[0, 3], [0, 2], [0, 1]])
@@ -154,7 +180,7 @@ def test_get_strongest_connections():
         names=names,
         indices=(np.array([0, 2]), np.array([1, 0])),
     )
-    seeds, targets, _ = _get_strongest_connections(
+    seeds, targets, _, _ = _get_strongest_connections(
         con, info, 5, picks=["a"], selection="targets"
     )
     assert_array_equal([seeds, targets], [[2], [0]])
@@ -166,7 +192,7 @@ def test_get_strongest_connections():
         names=names,
         indices=(np.array([0, 1]), np.array([2, 3])),
     )
-    seeds, targets, values = _get_strongest_connections(con, info, 5)
+    seeds, targets, values, _ = _get_strongest_connections(con, info, 5)
     assert_array_equal(seeds, [1, 0])
     assert_array_equal(targets, [3, 2])
     assert_array_equal(values, [-0.6, 0.3])
