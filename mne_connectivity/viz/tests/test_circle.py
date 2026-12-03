@@ -17,6 +17,30 @@ from mne_connectivity import Connectivity
 from mne_connectivity.viz import plot_circle_connectivity
 
 
+def test_circle_connection_types(sensor_pairs):
+    """Each figure contains only the edges of its connection type."""
+    con, info, expected = sensor_pairs
+    angles = 90 * np.array([["A", "B", "C"].index(name) for name in con.names])
+    result = con.plot_circle(info=info, node_angles=angles, node_width=1, show=False)
+    plots = result if isinstance(result, list) else [result]
+    assert len({fig for fig, ax in plots}) == len(expected)
+    assert {ax.get_title() for _, ax in plots} == expected.keys()
+    for fig, ax in plots:
+        drawn = [
+            tuple(sorted(np.rint(p.get_path().vertices[[0, -1], 0] / (np.pi / 2))))
+            for p in ax.patches
+            if isinstance(p, PathPatch)
+        ]
+        assert sorted(drawn) == expected[ax.get_title()]
+        assert fig.axes[1].get_ylim() == (0.25, 0.75)
+    if len(expected) > 1:
+        # Limit the total number of connections, not the number per figure.
+        _, ax = con.plot_circle(info=info, n_lines=1, show=False)
+        assert len(_line_colors(ax)) == 1
+        with pytest.raises(ValueError, match="single ax"):
+            con.plot_circle(info=info, ax=ax, show=False)
+
+
 def test_plot_circle_connectivity():
     """Test plotting connectivity circle."""
     node_order = [
