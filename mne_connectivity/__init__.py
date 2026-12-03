@@ -43,8 +43,8 @@ from .utils import (
 )
 from .vector_ar import select_order, vector_auto_regression
 from .viz import (
+    plot_circle_connectivity,
     plot_connectivity,
-    plot_connectivity_circle,
     plot_sensors_connectivity,
     plot_spectral_connectivity,
     plot_spectrotemporal_connectivity,

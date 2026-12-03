@@ -25,7 +25,7 @@ from mne.minimum_norm import apply_inverse_epochs, read_inverse_operator
 from mne.viz import circular_layout
 
 from mne_connectivity import spectral_connectivity_epochs
-from mne_connectivity.viz import plot_connectivity_circle
+from mne_connectivity.viz import plot_circle_connectivity
 
 print(__doc__)
 
@@ -101,6 +101,7 @@ stcs = apply_inverse_epochs(
 
 # Get labels for FreeSurfer 'aparc' cortical parcellation with 34 labels/hemi
 labels = mne.read_labels_from_annot("sample", parc="aparc", subjects_dir=subjects_dir)
+label_names = [label.name for label in labels]
 label_colors = [label.color for label in labels]
 
 # Average the source estimates within each label using sign-flips to reduce
@@ -116,6 +117,7 @@ sfreq = raw.info["sfreq"]  # the sampling frequency
 con_methods = ["pli", "wpli2_debiased", "ciplv"]
 con = spectral_connectivity_epochs(
     label_ts,
+    names=label_names,
     method=con_methods,
     mode="multitaper",
     sfreq=sfreq,
@@ -128,7 +130,7 @@ con = spectral_connectivity_epochs(
 # Average the connectivity over the frequencies of the band for each method
 con_res = dict()
 for method, c in zip(con_methods, con):
-    con_res[method] = c.combine_freqs().get_data(output="dense")
+    con_res[method] = c.combine_freqs()
 
 ###############################################################################
 # Make a connectivity plot
@@ -137,8 +139,6 @@ for method, c in zip(con_methods, con):
 # Now, we visualize this connectivity using a circular graph layout.
 
 # First, we reorder the labels based on their location in the left hemi
-label_names = [label.name for label in labels]
-
 lh_labels = [name for name in label_names if name.endswith("lh")]
 
 # Get the y-location of the label
@@ -166,9 +166,8 @@ node_angles = circular_layout(
 # Plot the graph using node colors from the FreeSurfer parcellation. We only
 # show the 300 strongest connections.
 fig, ax = plt.subplots(figsize=(8, 8), facecolor="black", subplot_kw=dict(polar=True))
-plot_connectivity_circle(
+plot_circle_connectivity(
     con_res["pli"],
-    label_names,
     n_lines=300,
     node_angles=node_angles,
     node_colors=label_colors,
@@ -256,9 +255,9 @@ for start, stop in zip(group_starts, group_starts[1:] + [len(lobe_order)]):
     lobe_names[label_names.index(middle)] = lobe_of[middle[:-3]]
 
 fig, ax = plt.subplots(figsize=(8, 8), facecolor="black", subplot_kw=dict(polar=True))
-plot_connectivity_circle(
+plot_circle_connectivity(
     con_res["pli"],
-    lobe_names,
+    node_aliases=dict(enumerate(lobe_names)),
     n_lines=300,
     node_angles=lobe_angles,
     node_colors=lobe_node_colors,
@@ -276,15 +275,15 @@ fig.tight_layout()
 # plots are too small for node names, so we add a legend for the lobe colors
 # instead.
 
-vmax = max(con_res[method].max() for method in con_methods)
+vmax = max(con_res[method].get_data().max() for method in con_methods)
 fig, axes = plt.subplots(
     1, 3, figsize=(8, 4), facecolor="black", subplot_kw=dict(polar=True)
 )
-no_names = [""] * len(label_names)
+no_names = {idx: "" for idx in range(len(label_names))}
 for ax, method in zip(axes, con_methods):
-    plot_connectivity_circle(
+    plot_circle_connectivity(
         con_res[method],
-        no_names,
+        node_aliases=no_names,
         n_lines=300,
         node_angles=lobe_angles,
         node_colors=lobe_node_colors,

@@ -24,7 +24,7 @@ from mne.minimum_norm import apply_inverse_epochs, make_inverse_operator
 from mne.viz import circular_layout
 
 from mne_connectivity import spectral_connectivity_epochs
-from mne_connectivity.viz import plot_connectivity_circle
+from mne_connectivity.viz import plot_circle_connectivity
 
 # Set directories
 data_path = sample.data_path()
@@ -135,7 +135,6 @@ con = spectral_connectivity_epochs(
     sfreq=sfreq,
     fmin=fmin,
     fmax=fmax,
-    faverage=True,
     mt_adaptive=True,
     n_jobs=1,
 )
@@ -188,11 +187,11 @@ node_angles = circular_layout(
 
 # Plot the graph using node colors from the FreeSurfer parcellation. We only
 # show the 300 strongest connections.
-conmat = con.get_data(output="dense")[:, :, 0]
+con = con.combine_freqs()  # average over the frequencies of the band
 fig, ax = plt.subplots(figsize=(8, 8), facecolor="black", subplot_kw=dict(polar=True))
-plot_connectivity_circle(
-    conmat,
-    label_names,
+plot_circle_connectivity(
+    con,
+    node_aliases=dict(enumerate(label_names)),
     n_lines=300,
     node_angles=node_angles,
     node_colors=node_colors,

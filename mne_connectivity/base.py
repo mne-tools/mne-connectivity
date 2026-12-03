@@ -28,7 +28,7 @@ from mne_connectivity.utils import (
     _prepare_xarray_mne_data_structures,
     fill_doc,
 )
-from mne_connectivity.viz import plot_connectivity_circle
+from mne_connectivity.viz import plot_circle_connectivity
 
 
 class SpectralMixin:
@@ -994,11 +994,9 @@ class BaseConnectivity:
         # rename the new names
         self._obj.attrs["node_names"] = names
 
-    @copy_function_doc_to_method_doc(plot_connectivity_circle)
+    @copy_function_doc_to_method_doc(plot_circle_connectivity)
     def plot_circle(self, **kwargs):
-        return plot_connectivity_circle(
-            self.get_data(), node_names=self.names, indices=self.indices, **kwargs
-        )
+        return plot_circle_connectivity(self, **kwargs)
 
     @verbose
     @fill_doc
