@@ -17,11 +17,14 @@ from mne_connectivity import Connectivity
 from mne_connectivity.viz import plot_circle_connectivity
 
 
-def test_circle_connection_types(sensor_pairs):
+@pytest.mark.parametrize("limit", [None, 1])
+def test_circle_connection_types(sensor_pairs, limit):
     """Each figure contains only the edges of its connection type."""
-    con, info, expected = sensor_pairs
-    angles = 90 * np.array([["A", "B", "C"].index(name) for name in con.names])
-    result = con.plot_circle(info=info, node_angles=angles, node_width=1, show=False)
+    con, info, expected, data = sensor_pairs
+    angles = 90 * np.array([["A~B", "A-B", "C"].index(name) for name in con.names])
+    result = con.plot_circle(
+        info=info, node_angles=angles, node_width=1, n_lines=limit, show=False
+    )
     plots = result if isinstance(result, list) else [result]
     assert len({fig for fig, ax in plots}) == len(expected)
     assert {ax.get_title() for _, ax in plots} == expected.keys()
@@ -31,14 +34,62 @@ def test_circle_connection_types(sensor_pairs):
             for p in ax.patches
             if isinstance(p, PathPatch)
         ]
-        assert sorted(drawn) == expected[ax.get_title()]
-        assert fig.axes[1].get_ylim() == (0.25, 0.75)
+        edges = expected[ax.get_title()]
+        # Edges are listed strongest first (0.95, 0.75, 0.5).
+        assert sorted(drawn) == edges[:limit]
+        weights = [data[edge] for edge in edges[:limit]]
+        low, high = min(weights), max(weights)
+        if low == high:
+            low, high = low * 0.9, high * 1.1
+        assert fig.axes[1].get_ylim() == pytest.approx((low, high))
     if len(expected) > 1:
-        # Limit the total number of connections, not the number per figure.
-        _, ax = con.plot_circle(info=info, n_lines=1, show=False)
-        assert len(_line_colors(ax)) == 1
         with pytest.raises(ValueError, match="single ax"):
             con.plot_circle(info=info, ax=ax, show=False)
+
+
+def test_circle_type_colormaps():
+    """Choose automatic colors by type and honor explicit limits for every type."""
+    from mne import create_info
+
+    info = create_info(["A", "B", "C"], 100, ["eeg", "eeg", "dbs"])
+    con = Connectivity(
+        np.array([0.8, -0.5, 0.4]),
+        n_nodes=3,
+        names=info.ch_names,
+        indices=([0, 0, 1], [1, 2, 2]),
+    )
+    plots = con.plot_circle(info=info, facecolor="white", show=False)
+    cmaps = {ax.get_title(): fig.axes[1]._colorbar.cmap.name for fig, ax in plots}
+    assert cmaps == {"EEG ~ EEG": "hot", "EEG ~ DBS": "RdBu_r"}
+    plots = con.plot_circle(info=info, vmin=-1, vmax=1, colormap="viridis", show=False)
+    for fig, _ in plots:
+        assert fig.axes[1].get_ylim() == (-1, 1)
+        assert fig.axes[1]._colorbar.cmap.name == "viridis"
+
+
+@pytest.mark.parametrize(
+    "limits, title, endpoint",
+    [
+        ({"vmin": 0.5}, "EEG ~ DBS", 0.0),
+        ({"vmin": 0.2}, "EEG ~ DBS", 0.0),
+        ({"vmax": 0.5}, "EEG ~ EEG", 1.0),
+        ({"vmax": 0.9}, "EEG ~ EEG", 1.0),
+    ],
+)
+def test_circle_one_sided_limits(limits, title, endpoint):
+    """Groups outside or on the fixed limit use the correct end of the colormap."""
+    from mne import create_info
+
+    info = create_info(["A", "B", "C"], 100, ["eeg", "eeg", "dbs"])
+    con = Connectivity(
+        np.array([0.9, 0.2]), n_nodes=3, names=info.ch_names, indices=([0, 0], [1, 2])
+    )
+    plots = con.plot_circle(info=info, colormap="viridis", show=False, **limits)
+    fig, ax = next(plot for plot in plots if plot[1].get_title() == title)
+    np.testing.assert_allclose(_line_colors(ax)[0], mpl.colormaps["viridis"](endpoint))
+    low, high = fig.axes[1].get_ylim()
+    assert low < high
+    assert (low if endpoint == 0 else high) == next(iter(limits.values()))
 
 
 def test_plot_circle_connectivity():
