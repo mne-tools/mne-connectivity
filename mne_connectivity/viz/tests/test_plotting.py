@@ -12,6 +12,10 @@ from numpy.testing import assert_allclose
 
 from mne_connectivity import (
     Connectivity,
+    EpochConnectivity,
+    EpochSpectralConnectivity,
+    EpochSpectroTemporalConnectivity,
+    EpochTemporalConnectivity,
     SpectralConnectivity,
     SpectroTemporalConnectivity,
     TemporalConnectivity,
@@ -40,6 +44,13 @@ PLOTTERS = dict(
         (FREQS, TIMES),
         (N_FREQS, N_TIMES),
     ),
+)
+# kind -> epoched connectivity class
+EPOCH_CLASSES = dict(
+    matrix=EpochConnectivity,
+    spectral=EpochSpectralConnectivity,
+    temporal=EpochTemporalConnectivity,
+    spectrotemporal=EpochSpectroTemporalConnectivity,
 )
 # kwargs cropping the data, and the resulting x-axis limits, per kind
 CROP = dict(
@@ -792,3 +803,39 @@ def test_plot_connectivity_errors(kind, kwargs, error, match):
         kwargs["info"] = mne.create_info(["other"], 1.0, "misc")
     with pytest.raises(error, match=match):
         plot_func(con, show=False, **kwargs)
+
+
+@pytest.mark.parametrize("kind", list(PLOTTERS))
+def test_plot_connectivity_epoched(kind):
+    """Test that epoched connectivity is plotted as its average over epochs."""
+    plot_func, _, args, _ = PLOTTERS[kind]
+    con = make_con(kind)
+    data = con.get_data("raveled")
+    epoched = EPOCH_CLASSES[kind](
+        np.stack([2 * data, 0 * data]),  # averages to the data of `con`
+        *args,
+        n_nodes=con.n_nodes,
+        names=con.names,
+        indices=con.indices,
+        method=con.method,
+    )
+
+    def drawn(figs):
+        """Get the data drawn in the images and lines of the figures."""
+        axes = [
+            ax
+            for fig in (figs if isinstance(figs, list) else [figs])
+            for ax in fig.axes
+        ]
+        images = [
+            np.ma.filled(im.get_array().astype(float), np.nan)
+            for ax in axes
+            for im in ax.images
+        ]
+        lines = [line.get_ydata() for ax in axes for line in ax.lines]
+        return images + lines
+
+    want, got = drawn(plot_func(con, show=False)), drawn(plot_func(epoched, show=False))
+    assert len(got) == len(want) > 0
+    for got_data, want_data in zip(got, want):
+        assert_allclose(got_data, want_data)

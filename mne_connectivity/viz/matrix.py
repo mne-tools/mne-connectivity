@@ -47,8 +47,13 @@ def plot_connectivity(
 
     Parameters
     ----------
-    con : ~mne_connectivity.Connectivity
-        The connectivity object to plot.
+    con : Connectivity | EpochConnectivity
+        The connectivity object to plot. Epoched connectivity is averaged over
+        epochs; use ``con.combine_epochs()`` first to average differently
+        (e.g., the median).
+
+        .. versionchanged:: 1.0
+           Support for epoched connectivity.
     %(viz_info)s
     %(viz_picks)s
     %(viz_selection)s
@@ -73,9 +78,16 @@ def plot_connectivity(
     -----
     %(viz_components_extra_fig_note)s
     """
-    from mne_connectivity import Connectivity
+    from mne_connectivity import Connectivity, EpochConnectivity
 
-    _validate_type(con, Connectivity, "`con`", "Connectivity")
+    _validate_type(
+        con,
+        (Connectivity, EpochConnectivity),
+        "`con`",
+        "Connectivity or EpochConnectivity",
+    )
+    if isinstance(con, EpochConnectivity):
+        con = con.combine_epochs()  # average over epochs
 
     _check_data_is_real(con.get_data("raveled"))
 
