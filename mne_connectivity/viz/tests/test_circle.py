@@ -8,6 +8,7 @@
 import matplotlib as mpl
 import numpy as np
 import pytest
+from matplotlib.colors import TwoSlopeNorm, to_hex
 from matplotlib.figure import Figure
 from matplotlib.patches import PathPatch
 from matplotlib.projections.polar import PolarAxes
@@ -190,6 +191,14 @@ def test_plot_circle_connectivity():
     _, ax = plot_circle_connectivity(con, node_aliases={0: "x"}, show=False)
     assert [text.get_text() for text in ax.texts] == ["x", "b", "c"]
 
+    # textcolor can give one color per node, and the title then contrasts facecolor
+    colors = ["red", "green", "blue"]
+    _, ax = plot_circle_connectivity(con, textcolor=colors, title="t", show=False)
+    assert [to_hex(text.get_color()) for text in ax.texts] == list(map(to_hex, colors))
+    assert to_hex(ax.title.get_color()) == "#ffffff"
+    with pytest.raises(ValueError, match="one color per node"):
+        plot_circle_connectivity(con, textcolor=["red"], show=False)
+
     # only bivariate Connectivity objects are accepted as data
     with pytest.raises(TypeError, match="must be an instance of Connectivity"):
         plot_circle_connectivity(np.zeros((3, 3)))
@@ -285,3 +294,10 @@ def test_plot_circle_connectivity_colormap():
     _, ax = plot_circle_connectivity(explicit, show=False)
     want = cmap(np.array([0.625, 0.75, 0.0]))
     np.testing.assert_allclose(_line_colors(ax), want)
+
+    # cnorm sets the color scaling (ignoring vmin and vmax), without being modified
+    norm = TwoSlopeNorm(vcenter=0.0)
+    _, ax = plot_circle_connectivity(con, cnorm=norm, vmin=-5, vmax=5, show=False)
+    want = cmap(TwoSlopeNorm(0.0, vmin=-1, vmax=0.5)(np.array([0.25, 0.5, -1])))
+    np.testing.assert_allclose(_line_colors(ax), want, atol=0.005)
+    assert norm.vmin is None and norm.vmax is None

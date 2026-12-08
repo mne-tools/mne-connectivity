@@ -5,13 +5,16 @@
 #
 # License: Simplified BSD
 
+import copy
+
 import matplotlib
 import mne
 import numpy as np
-from matplotlib.colors import to_rgb
+from matplotlib.colors import ListedColormap, is_color_like, to_rgb
 from mne.utils import _validate_type
 from mne.utils.check import _check_option
 from mne.viz.circle import _plot_connectivity_circle
+from mne.viz.utils import plt_show
 
 from ..utils import fill_doc
 from .helpers import (
@@ -48,6 +51,7 @@ def plot_circle_connectivity(
     colormap=None,
     vmin=None,
     vmax=None,
+    cnorm=None,
     colorbar=True,
     title=None,
     colorbar_size=0.2,
@@ -105,8 +109,13 @@ def plot_circle_connectivity(
         used, e.g., RGBA tuples, named colors.
     facecolor : str
         Color to use for background. See :mod:`matplotlib.colors`.
-    textcolor : str
-        Color to use for text. See :mod:`matplotlib.colors`.
+    textcolor : color | list of color
+        Color to use for text. See :mod:`matplotlib.colors`. Can also be one color
+        per node for the node names, in the order of ``con.names``; the title and
+        colorbar labels are then white or black, to contrast with ``facecolor``.
+
+        .. versionchanged:: 1.0
+           Can be one color per node.
     node_edgecolor : str
         Color to use for lines around nodes. See :mod:`matplotlib.colors`.
     linewidth : float
@@ -129,6 +138,9 @@ def plot_circle_connectivity(
 
         .. versionchanged:: 1.0
            Automatic limits for data with both signs are symmetric around zero.
+    %(viz_cnorm)s
+
+        .. versionadded:: 1.0
     colorbar : bool
         Display a colorbar or not.
     title : str
@@ -209,20 +221,40 @@ def plot_circle_connectivity(
             "`exclude`, and the bad channels in `info`."
         )
 
+    dark_background = np.mean(to_rgb(facecolor)) < 0.5
+    node_textcolors = None
+    if not is_color_like(textcolor):
+        node_textcolors = list(textcolor)
+        if len(node_textcolors) != len(con.names):
+            raise ValueError(
+                "`textcolor` must be a single color or one color per node "
+                f"({len(con.names)}), got {len(node_textcolors)} colors."
+            )
+        textcolor = "white" if dark_background else "black"
+
     # choose the colormap and limits from the connections that are drawn
     values = data[np.isfinite(data)]
     if n_lines is not None and values.size > n_lines:  # only the strongest are drawn
         values = values[np.abs(values) >= np.sort(np.abs(values))[-n_lines]]
     vmin, vmax = _setup_vmin_vmax(values, vmin, vmax)
-    if np.mean(to_rgb(facecolor)) < 0.5 and "berlin" in matplotlib.colormaps:
+    if dark_background and "berlin" in matplotlib.colormaps:
         pos_neg_cmap = "berlin"
     else:
         pos_neg_cmap = "RdBu_r"
     colormap = _setup_cmap(
         colormap, vmin, vmax, pos_cmap="hot", neg_cmap="hot", pos_neg_cmap=pos_neg_cmap
     )
+    if cnorm is not None:
+        # _plot_connectivity_circle scales colors linearly between vmin and vmax, so
+        # apply the normalization through the colormap instead
+        cnorm = copy.copy(cnorm)  # do not change the user's object
+        cnorm.autoscale_None(values)
+        vmin, vmax = cnorm.vmin, cnorm.vmax
+        if isinstance(colormap, str):
+            colormap = matplotlib.colormaps[colormap]
+        colormap = ListedColormap(colormap(cnorm(np.linspace(vmin, vmax, 1024))))
 
-    return _plot_connectivity_circle(
+    fig, ax = _plot_connectivity_circle(
         con=data,
         node_names=node_names,
         indices=indices,
@@ -249,5 +281,10 @@ def plot_circle_connectivity(
         ax=ax,
         interactive=interactive,
         node_linewidth=node_linewidth,
-        show=show,
+        show=False,
     )
+    if node_textcolors is not None:
+        for text, color in zip(ax.texts, node_textcolors):
+            text.set_color(color)
+    plt_show(show)
+    return fig, ax
