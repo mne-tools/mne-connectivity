@@ -25,6 +25,7 @@ from mne_connectivity.utils import (
     _check_if_multivariate_indices,
     _get_unique_multivariate_nodes_and_indices,
 )
+from mne_connectivity.viz.helpers import _handle_data_and_indices
 
 N_NODES, N_FREQS, N_TIMES = 4, 5, 3
 FREQS = np.arange(5.0, 5.0 + N_FREQS)
@@ -406,9 +407,12 @@ def test_plot_line_connectivity_visible_cons(
 
     # Check line visibility
     if indices == "explicit":
-        # Show everything for explicit indices, regardless of possible symmetry or
-        # diagonal having no actual info
-        assert visible(line_ax) == [True] * n_cons * n_components
+        # Show everything for explicit indices, regardless of the diagonal having no
+        # actual info, except the second direction of each pair if the data is
+        # symmetric (both directions of every pair are present here)
+        seeds, targets = np.unravel_index(np.arange(N_NODES**2), (N_NODES, N_NODES))
+        hidden = seeds > targets if symmetric is True else np.zeros(n_cons, bool)
+        assert visible(line_ax) == np.tile(~hidden, n_components).tolist()
     else:  # lower, upper, or all
         # Full matrix of connections will be plotted for data when all-to-all
         # connectivity is present, or full matrix can be inferred from tril/triu portion
@@ -595,10 +599,13 @@ def test_plot_spectrotemporal_connectivity_visible_cons(
     figs_all = plot_spectrotemporal_connectivity(con, combine=None, show=False)
 
     if indices == "explicit":
-        # Show everything for explicit indices, regardless of possible symmetry or
-        # diagonal having no actual info
+        # Show everything for explicit indices, regardless of the diagonal having no
+        # actual info, but only combine one direction of each pair if the data is
+        # symmetric (both directions of every pair are present here)
         n_plotted_cons = n_cons * n_components
         n_combined_cons = n_cons
+        if symmetric is True:
+            n_combined_cons -= n_nodes * (n_nodes - 1) // 2
     else:
         # Full matrix of connections will be plotted for data when all-to-all
         # connectivity is present, or full matrix can be inferred from tril/triu portion
@@ -792,3 +799,27 @@ def test_plot_connectivity_errors(kind, kwargs, error, match):
         kwargs["info"] = mne.create_info(["other"], 1.0, "misc")
     with pytest.raises(error, match=match):
         plot_func(con, show=False, **kwargs)
+
+
+def test_handle_data_and_indices_explicit_symmetry():
+    """Test symmetry checking for connectivity with explicit indices."""
+    names = ["a", "b", "c", "d"]
+
+    def check(data, indices, symmetric, duplicates):
+        con = Connectivity(np.array(data), n_nodes=4, names=names, indices=indices)
+        _, _, _, is_symmetric, duplicate_cons_mask = _handle_data_and_indices(con, None)
+        assert is_symmetric is symmetric
+        assert duplicate_cons_mask.tolist() == duplicates
+
+    # only a~b is present in both directions, with the same value: b->a is a duplicate
+    seeds, targets = [0, 1, 2, 0], [1, 0, 3, 2]
+    check([0.5, 0.5, 0.3, 0.7], (seeds, targets), True, [False, True, False, False])
+    # without any pair in both directions, symmetry cannot be checked
+    check([0.5, 0.3], ([0, 2], [1, 3]), False, [False] * 2)
+    # self-connections do not count as pairs in both directions
+    check([1.0, 0.3], ([0, 2], [0, 3]), False, [False] * 2)
+    # for multivariate connectivity, the nodes are the channel sets (without padding)
+    indices = tuple(
+        np.ma.masked_values(idcs, -1) for idcs in ([[0, -1], [2, 3]], [[2, 3], [0, -1]])
+    )
+    check([0.5, 0.5], indices, True, [False, True])
