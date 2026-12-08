@@ -48,8 +48,13 @@ def plot_spectral_connectivity(
 
     Parameters
     ----------
-    con : ~mne_connectivity.SpectralConnectivity
-        The spectral connectivity object to plot.
+    con : SpectralConnectivity | EpochSpectralConnectivity
+        The spectral connectivity object to plot. Epoched connectivity is averaged over
+        epochs; use ``con.combine_epochs()`` first to average differently
+        (e.g., the median).
+
+        .. versionchanged:: 1.0
+           Support for epoched connectivity.
     %(viz_info)s
     %(viz_picks)s
     %(viz_selection_line)s
@@ -73,9 +78,16 @@ def plot_spectral_connectivity(
     %(viz_circle_line_note)s
     %(viz_components_extra_con_note)s
     """
-    from mne_connectivity import SpectralConnectivity
+    from mne_connectivity import EpochSpectralConnectivity, SpectralConnectivity
 
-    _validate_type(con, SpectralConnectivity, "`con`", "SpectralConnectivity")
+    _validate_type(
+        con,
+        (SpectralConnectivity, EpochSpectralConnectivity),
+        "`con`",
+        "SpectralConnectivity or EpochSpectralConnectivity",
+    )
+    if isinstance(con, EpochSpectralConnectivity):
+        con = con.combine_epochs()  # average over epochs
 
     return _plot_line_connectivity(
         con=con,
@@ -120,8 +132,13 @@ def plot_temporal_connectivity(
 
     Parameters
     ----------
-    con : ~mne_connectivity.TemporalConnectivity
-        The temporal connectivity object to plot.
+    con : TemporalConnectivity | EpochTemporalConnectivity
+        The temporal connectivity object to plot. Epoched connectivity is averaged over
+        epochs; use ``con.combine_epochs()`` first to average differently
+        (e.g., the median).
+
+        .. versionchanged:: 1.0
+           Support for epoched connectivity.
     %(viz_info)s
     %(viz_picks)s
     %(viz_selection_line)s
@@ -145,9 +162,16 @@ def plot_temporal_connectivity(
     %(viz_circle_line_note)s
     %(viz_components_extra_con_note)s
     """
-    from mne_connectivity import TemporalConnectivity
+    from mne_connectivity import EpochTemporalConnectivity, TemporalConnectivity
 
-    _validate_type(con, TemporalConnectivity, "`con`", "TemporalConnectivity")
+    _validate_type(
+        con,
+        (TemporalConnectivity, EpochTemporalConnectivity),
+        "`con`",
+        "TemporalConnectivity or EpochTemporalConnectivity",
+    )
+    if isinstance(con, EpochTemporalConnectivity):
+        con = con.combine_epochs()  # average over epochs
 
     return _plot_line_connectivity(
         con=con,
