@@ -279,24 +279,18 @@ method : ``'mean'`` | ``'median'`` | callable
     How to aggregate the data across {}. If `callable`, must take a
     :class:`NumPy array<numpy.ndarray>` of shape {} as input and return an array
     collapsed over the {} dimension. Default is ``'mean'``.
+    The same aggregation is applied to multivariate patterns and filters, if present.
+    For connections with unequal numbers of channels, callables must handle
+    all-NaN slices for missing channels.
 """
 docdict["combine_method_epochs"] = combine_method_base.format(
     "epochs", "``(n_epochs, ...)``", "epoch"
 )
-combine_spatial_note = """
-    The same selection and reduction apply to spatial patterns and filters, if present.
-    For these arrays, a callable operates on each seed or target channel separately,
-    with the same axes and connection order as the connectivity data. It must
-    reduce bins independently for each connection. Entries for missing channels
-    remain NaN.
-"""
-docdict["combine_method_freqs"] = (
-    combine_method_base.format("frequencies", "``(..., n_freqs, ...)``", "frequency")
-    + combine_spatial_note
+docdict["combine_method_freqs"] = combine_method_base.format(
+    "frequencies", "``(..., n_freqs, ...)``", "frequency"
 )
-docdict["combine_method_times"] = (
-    combine_method_base.format("times", "``(..., n_times)``", "time")
-    + combine_spatial_note
+docdict["combine_method_times"] = combine_method_base.format(
+    "times", "``(..., n_times)``", "time"
 )
 
 docdict["combine_fmin_fmax"] = """
