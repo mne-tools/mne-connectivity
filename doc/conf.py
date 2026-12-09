@@ -296,6 +296,55 @@ html_theme_options = {
     "announcement": "The next release of MNE-Connectivity will be v1.0, which will include breaking changes. Click <a href='https://mne.tools/mne-connectivity/stable/changes/v0.9.html' target='_blank'>here</a> for more information.",
     "sticky_banners": True,
 }
+
+# Homepage gallery (see _templates/homepage.html). If the images change, update the
+# html-front target in the Makefile, too. \u00ad is an optional hyphen.
+html_context = {
+    "carousel": [
+        dict(
+            title="Spectral Connectivity",
+            text="Coherence, PLV, PLI, wPLI, dPLI, and more, over frequencies and time.",
+            url="auto_examples/dpli_wpli_pli",
+            img="sphx_glr_dpli_wpli_pli_007.png",
+            alt="dPLI",
+        ),
+        dict(
+            title="Multivariate Connectivity",
+            text="CaCoh, MIC, and MIM between groups of channels, with spatial patterns.",
+            url="auto_examples/mic_mim",
+            img="sphx_glr_mic_mim_003.png",
+            alt="MIC spatial patterns",
+        ),
+        dict(
+            title="Directed Connectivity",
+            text="Granger causality, phase slope index, and directed phase lag index.",
+            url="auto_examples/granger_causality",
+            img="sphx_glr_granger_causality_004.png",
+            alt="Granger causality",
+        ),
+        dict(
+            title="Source-Space Connectivity",
+            text="Connectivity between brain regions, shown on circular graphs.",
+            url="auto_examples/mne_inverse_label_connectivity",
+            img="sphx_glr_mne_inverse_label_connectivity_002.png",
+            alt="Circle plot",
+        ),
+        dict(
+            title="Graph Learning",
+            text="Learn sparse connectivity graphs from smooth signals.",
+            url="auto_examples/learn_graph",
+            img="sphx_glr_learn_graph_006.png",
+            alt="Learned graphs",
+        ),
+        dict(
+            title="Statistics",
+            text="Surrogate data to test connectivity against a null distribution.",
+            url="auto_examples/surrogate_connectivity",
+            img="sphx_glr_surrogate_connectivity_003.png",
+            alt="Surrogate data",
+        ),
+    ],
+}
 intersphinx_mapping = {
     "mne": ("https://mne.tools/dev", None),
 }
