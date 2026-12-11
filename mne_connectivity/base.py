@@ -183,7 +183,9 @@ class EpochMixin:
         ----------
         epoch_conn : instance of EpochConnectivity or EpochTemporalConnectivity or EpochSpectralConnectivity or EpochSpectroTemporalConnectivity
             The connectivity container to append. Must be of the same type as the
-            current container instance.
+            current container instance. If either container has spatial patterns or
+            filters, the other must have the corresponding maps and the same
+            seed and target indices in the same order.
 
         Returns
         -------
@@ -227,8 +229,26 @@ class EpochMixin:
         events = np.concatenate((events, evs), axis=0)
         metadata = pd.concat([metadata, epoch_conn.metadata])
 
-        # now combine the xarray data, altered events and event ID
-        self._obj = xr.concat([self.xarray, epoch_conn.xarray], dim="epochs")
+        map_pairs = {}
+        for key in ("patterns", "filters"):
+            first, second = self.attrs.get(key), epoch_conn.attrs.get(key)
+            if (first is None) != (second is None):
+                raise ValueError(f"Both containers must have {key} or neither can.")
+            if first is not None:
+                map_pairs[key] = (first, second)
+        if map_pairs:
+            for left, right in zip(self.indices, epoch_conn.indices):
+                if len(left) != len(right) or any(
+                    not np.array_equal(np.ma.compressed(a), np.ma.compressed(b))
+                    for a, b in zip(left, right)
+                ):
+                    raise ValueError("Spatial maps require matching indices in order.")
+
+        combined = xr.concat([self.xarray, epoch_conn.xarray], dim="epochs")
+        for key, pair in map_pairs.items():
+            # Spatial maps start with seed/target, then epochs.
+            combined.attrs[key] = np.concatenate(pair, axis=1).tolist()
+        self._obj = combined
         self._obj.attrs["events"] = events
         self._obj.attrs["event_id"] = event_id
         self.metadata = metadata
@@ -1543,7 +1563,7 @@ def _combine(
     expected_shape = tuple(
         n for n, dim in zip(con.shape, con.dims) if dim != combine_dim
     )
-    dim_axis = con.dims.index(combine_dim)
+    dim_axis = con.dims.index(combine_dim) - len(con.dims)
     func = _check_combine(method, valid=("mean", "median"), axis=dim_axis)
     dim_vals = np.array(con.coords[combine_dim])
     vmin = -np.inf if vmin is None else vmin
@@ -1573,8 +1593,35 @@ def _combine(
         )
 
     cls_kwargs = copy(con.attrs)
+    for key in ("patterns", "filters"):
+        if cls_kwargs.get(key) is None:
+            continue
+        # Put seed/target and channel first, leaving exactly the score axes last.
+        ch_axis = -1 - sum(dim in con.dims for dim in ("freqs", "times"))
+        maps = np.moveaxis(cls_kwargs[key], ch_axis, 1)
+        maps = np.take(maps, dim_indices, axis=dim_axis)
+        if callable(method):
+            maps = _combine_map_channels(con, maps, func, dim_axis)
+        else:
+            maps = func(maps)
+        out_ch_axis = ch_axis + (combine_dim in ("freqs", "times"))
+        cls_kwargs[key] = np.moveaxis(maps, 1, out_ch_axis)
     cls_kwargs["names"] = cls_kwargs.pop("node_names")
     if "components" in con.dims:
         cls_kwargs["components"] = con.coords["components"].values.tolist()
 
     return data, vmin, vmax, cls_kwargs
+
+
+def _combine_map_channels(con, maps, func, dim_axis):
+    """Call the reducer with score-shaped data for each seed and target channel."""
+    counts = np.array([[np.ma.count(node) for node in group] for group in con.indices])
+    valid = np.arange(maps.shape[1])[None, :, None] < counts[:, None, :]
+    combined = np.stack([[func(channel) for channel in group] for group in maps])
+    if valid.all():
+        return combined
+    # Keep absent channels padded even if the reducer returns a number for them.
+    shape = [1] * len(con.dims)
+    shape[con.dims.index("connections")] = -1
+    del shape[dim_axis]
+    return np.where(valid.reshape(*maps.shape[:2], *shape), combined, np.nan)
