@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>sklearn.utils._metadata_requests &#8212; MNE-Connectivity 0.10.0.dev77+ga4aa1b1dc documentation</title>
+    <title>sklearn.utils._metadata_requests &#8212; MNE-Connectivity 0.10.0.dev78+gc917cf6ce documentation</title>
   
   
   
@@ -25,8 +25,8 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../../../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
-<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+  <link href="../../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
@@ -38,12 +38,12 @@
     <link rel="stylesheet" type="text/css" href="../../../_static/style.css?v=31c91a46" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../../../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
-<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../../_static/documentation_options.js?v=e2b825a6"></script>
+    <script src="../../../_static/documentation_options.js?v=3fb9bee4"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -52,7 +52,7 @@
     <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../../_static/design-tabs.js?v=fcb327ea"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/sklearn/utils/_metadata_requests';</script>
     <script>
-        DOCUMENTATION_OPTIONS.theme_version = '0.24.0';
+        DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://mne.tools/mne-connectivity/dev/_static/versions.json';
         DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'dev';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
@@ -133,7 +133,7 @@
   
   
   
-    <p class="title logo__title">MNE-Connectivity 0.10.0.dev77+ga4aa1b1dc documentation</p>
+    <p class="title logo__title">MNE-Connectivity 0.10.0.dev78+gc917cf6ce documentation</p>
   
 </a></div>
     
@@ -545,6 +545,12 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">sklearn.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">UnsetMetadataPassedError</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">sklearn.utils._bunch</span><span class="w"> </span><span class="kn">import</span> <span class="n">Bunch</span>
 
+<span class="n">CALLBACK_METHODS</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"on_fit_task_begin"</span><span class="p">,</span> <span class="s2">"on_fit_task_end"</span><span class="p">]</span>
+
+<span class="c1"># Parameters of the callback hooks that are provided by the estimator or by the callback</span>
+<span class="c1"># context, and not by metadata routing. They can't be requested.</span>
+<span class="n">CALLBACK_NOT_ROUTED_PARAMS</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"estimator"</span><span class="p">,</span> <span class="s2">"context"</span><span class="p">,</span> <span class="s2">"X"</span><span class="p">,</span> <span class="s2">"y"</span><span class="p">,</span> <span class="s2">"fitted_estimator"</span><span class="p">}</span>
+
 <span class="c1"># Only the following methods are supported in the routing mechanism. Adding new</span>
 <span class="c1"># methods at the moment involves monkeypatching this list.</span>
 <span class="c1"># Note that if this list is changed or monkeypatched, the corresponding method</span>
@@ -561,7 +567,8 @@
     <span class="s2">"split"</span><span class="p">,</span>
     <span class="s2">"transform"</span><span class="p">,</span>
     <span class="s2">"inverse_transform"</span><span class="p">,</span>
-<span class="p">]</span>
+<span class="p">]</span> <span class="o">+</span> <span class="n">CALLBACK_METHODS</span>
+
 
 <span class="c1"># These methods are a composite of other methods and one cannot set their</span>
 <span class="c1"># requests directly. Instead they should be set by setting the requests of the</span>
@@ -606,6 +613,20 @@
 <span class="sd">        defaults to False.</span>
 <span class="sd">    """</span>
     <span class="k">return</span> <span class="n">get_config</span><span class="p">()</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"enable_metadata_routing"</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_auto_requests_enabled</span><span class="p">():</span>
+<span class="w">    </span><span class="sd">"""Return whether auto-requesting metadata is enabled.</span>
+
+<span class="sd">    .. versionadded:: 1.10</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    enabled : bool</span>
+<span class="sd">        Whether auto-requesting metadata is enabled. If the config is not set, it</span>
+<span class="sd">        defaults to True.</span>
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="n">get_config</span><span class="p">()</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"enable_metadata_auto_requests"</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_raise_for_params</span><span class="p">(</span><span class="n">params</span><span class="p">,</span> <span class="n">owner</span><span class="p">,</span> <span class="n">method</span><span class="p">,</span> <span class="n">allow</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
@@ -780,22 +801,34 @@
 
 <span class="sd">    requests : dict of {str: bool, None or str}, default=None</span>
 <span class="sd">        The initial requests for this method.</span>
+
+<span class="sd">    auto_requests : set of str, default=None</span>
+<span class="sd">        The auto-requests set on instance level.</span>
+
+<span class="sd">        .. versionadded:: 1.10</span>
 <span class="sd">    """</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">owner</span><span class="p">,</span> <span class="n">method</span><span class="p">,</span> <span class="n">requests</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_requests</span> <span class="o">=</span> <span class="n">requests</span> <span class="ow">or</span> <span class="nb">dict</span><span class="p">()</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">owner</span><span class="p">,</span> <span class="n">method</span><span class="p">,</span> <span class="n">requests</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">auto_requests</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">owner</span> <span class="o">=</span> <span class="n">owner</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">method</span> <span class="o">=</span> <span class="n">method</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_requests</span> <span class="o">=</span> <span class="n">requests</span> <span class="ow">or</span> <span class="nb">dict</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_auto_requests</span> <span class="o">=</span> <span class="n">auto_requests</span> <span class="ow">or</span> <span class="nb">set</span><span class="p">()</span>
+        <span class="c1"># Metadata requested via `add_request`, i.e. by the user through</span>
+        <span class="c1"># `set_{method}_request`. Auto-requests never override these.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_explicit_requests</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">__sklearn_clone__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="c1"># `owner` is a reference to the estimator and is only used by</span>
         <span class="c1"># `_routing_repr` for display; deep-copying it would drag the full</span>
         <span class="c1"># estimator state (and fail for non-picklable attributes) for no benefit.</span>
-        <span class="k">return</span> <span class="n">MethodMetadataRequest</span><span class="p">(</span>
+        <span class="n">new</span> <span class="o">=</span> <span class="n">MethodMetadataRequest</span><span class="p">(</span>
             <span class="n">owner</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">owner</span><span class="p">,</span>
             <span class="n">method</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">method</span><span class="p">,</span>
             <span class="n">requests</span><span class="o">=</span><span class="n">deepcopy</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_requests</span><span class="p">),</span>
+            <span class="n">auto_requests</span><span class="o">=</span><span class="n">deepcopy</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_auto_requests</span><span class="p">),</span>
         <span class="p">)</span>
+        <span class="n">new</span><span class="o">.</span><span class="n">_explicit_requests</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_explicit_requests</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">new</span>
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">requests</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
@@ -809,6 +842,9 @@
         <span class="n">alias</span><span class="p">,</span>
     <span class="p">):</span>
 <span class="w">        </span><span class="sd">"""Add request info for a metadata.</span>
+
+<span class="sd">        Requests added this way are explicit: they take precedence over the</span>
+<span class="sd">        class-level requests and are never overridden by auto-requests.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
@@ -841,6 +877,7 @@
         <span class="k">if</span> <span class="n">alias</span> <span class="o">==</span> <span class="n">UNUSED</span><span class="p">:</span>
             <span class="k">if</span> <span class="n">param</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_requests</span><span class="p">:</span>
                 <span class="k">del</span> <span class="bp">self</span><span class="o">.</span><span class="n">_requests</span><span class="p">[</span><span class="n">param</span><span class="p">]</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_explicit_requests</span><span class="o">.</span><span class="n">discard</span><span class="p">(</span><span class="n">param</span><span class="p">)</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
                     <span class="sa">f</span><span class="s2">"Trying to remove parameter </span><span class="si">{</span><span class="n">param</span><span class="si">}</span><span class="s2"> with UNUSED which doesn't"</span>
@@ -848,7 +885,41 @@
                 <span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_requests</span><span class="p">[</span><span class="n">param</span><span class="p">]</span> <span class="o">=</span> <span class="n">alias</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_explicit_requests</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">param</span><span class="p">)</span>
 
+        <span class="k">return</span> <span class="bp">self</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">add_auto_request</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">params</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Request metadata when auto-requests are enabled.</span>
+
+<span class="sd">        This method is used by estimator developers. To learn how to enable and use the</span>
+<span class="sd">        auto-request policy refer to :ref:`metadata_routing_auto_request`.</span>
+
+<span class="sd">        Auto-requests can also be set on a composite method such as `fit_transform`</span>
+<span class="sd">        or `fit_predict`, but only for metadata which is not already present in the</span>
+<span class="sd">        requests of any of its component methods (`fit` and `transform`, or `fit` and</span>
+<span class="sd">        `predict`). For such metadata, set the auto-request on the component method</span>
+<span class="sd">        instead; the composite method then inherits it.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        *params : str</span>
+<span class="sd">            Names of metadata to auto-request for this method, passed as separate</span>
+<span class="sd">            arguments (e.g. `add_auto_request("groups", "sample_weight")`).</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        self : object</span>
+<span class="sd">            Returns the instance itself.</span>
+<span class="sd">        """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_auto_requests</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">params</span><span class="p">)</span>
+        <span class="k">return</span> <span class="bp">self</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_actualize_auto_requests</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Request the auto-requested metadata if enabled, unless explicitly set."""</span>
+        <span class="k">if</span> <span class="n">_auto_requests_enabled</span><span class="p">():</span>
+            <span class="k">for</span> <span class="n">param</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_auto_requests</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">_explicit_requests</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_requests</span><span class="p">[</span><span class="n">param</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
         <span class="k">return</span> <span class="bp">self</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_get_param_names</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">return_alias</span><span class="p">):</span>
@@ -1007,11 +1078,18 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">MetadataRequest</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Container for storing metadata request info and an associated consumer (`owner`).</span>
 
-<span class="sd">    Instances of `MethodMetadataRequest` are used in this class for each</span>
-<span class="sd">    available method under `MetadataRequest(owner=obj).{method}`.</span>
+<span class="sd">    Instances of `MethodMetadataRequest` are used in this class for each available</span>
+<span class="sd">    method under `MetadataRequest(owner=obj).{method}`.</span>
 
 <span class="sd">    Every :term:`consumer` in scikit-learn has a `_metadata_request` attribute that is a</span>
 <span class="sd">    `MetadataRequest`.</span>
+
+<span class="sd">    Note that requests on composite methods (`fit_transform`, `fit_predict`) are not</span>
+<span class="sd">    stored as attributes. Accessing them, for example `request.fit_predict`, builds</span>
+<span class="sd">    their requests from the component methods (`fit` and `predict` in this case), plus</span>
+<span class="sd">    auto-requests set on them. Auto-requests are included by default. Set the</span>
+<span class="sd">    enable_metadata_auto_requests config to `False`</span>
+<span class="sd">    (`set_config(enable_metadata_auto_requests=False)`) to leave them unset.</span>
 
 <span class="sd">    Read more on developing custom estimators that can route metadata in the</span>
 <span class="sd">    :ref:`Metadata Routing Developing Guide</span>
@@ -1047,6 +1125,9 @@
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">owner</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">owner</span> <span class="o">=</span> <span class="n">owner</span>
+        <span class="c1"># Composite methods (e.g. `fit_transform`) are not attributes, see</span>
+        <span class="c1"># `__getattr__`. This only stores what is set directly on them.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_composite_requests</span> <span class="o">=</span> <span class="p">{}</span>
         <span class="k">for</span> <span class="n">method</span> <span class="ow">in</span> <span class="n">SIMPLE_METHODS</span><span class="p">:</span>
             <span class="nb">setattr</span><span class="p">(</span>
                 <span class="bp">self</span><span class="p">,</span>
@@ -1060,7 +1141,18 @@
         <span class="n">new</span> <span class="o">=</span> <span class="n">MetadataRequest</span><span class="p">(</span><span class="n">owner</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">owner</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">method</span> <span class="ow">in</span> <span class="n">SIMPLE_METHODS</span><span class="p">:</span>
             <span class="nb">setattr</span><span class="p">(</span><span class="n">new</span><span class="p">,</span> <span class="n">method</span><span class="p">,</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">method</span><span class="p">)</span><span class="o">.</span><span class="n">__sklearn_clone__</span><span class="p">())</span>
+        <span class="n">new</span><span class="o">.</span><span class="n">_composite_requests</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="n">name</span><span class="p">:</span> <span class="n">mmr</span><span class="o">.</span><span class="n">__sklearn_clone__</span><span class="p">()</span>
+            <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">mmr</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_composite_requests</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+        <span class="p">}</span>
         <span class="k">return</span> <span class="n">new</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_actualize_auto_requests</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">method</span> <span class="ow">in</span> <span class="n">SIMPLE_METHODS</span><span class="p">:</span>
+            <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">method</span><span class="p">)</span><span class="o">.</span><span class="n">_actualize_auto_requests</span><span class="p">()</span>
+        <span class="k">for</span> <span class="n">mmr</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_composite_requests</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
+            <span class="n">mmr</span><span class="o">.</span><span class="n">_actualize_auto_requests</span><span class="p">()</span>
+        <span class="k">return</span> <span class="bp">self</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">consumes</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">method</span><span class="p">,</span> <span class="n">params</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""Return params consumed as metadata in a :term:`consumer`.</span>
@@ -1088,18 +1180,21 @@
         <span class="k">return</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">method</span><span class="p">)</span><span class="o">.</span><span class="n">_consumes</span><span class="p">(</span><span class="n">params</span><span class="o">=</span><span class="n">params</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__getattr__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">):</span>
-        <span class="c1"># Called when the default attribute access fails with an AttributeError</span>
-        <span class="c1"># (either __getattribute__() raises an AttributeError because name is</span>
-        <span class="c1"># not an instance attribute or an attribute in the class tree for self;</span>
-        <span class="c1"># or __get__() of a name property raises AttributeError). This method</span>
-        <span class="c1"># should either return the (computed) attribute value or raise an</span>
-        <span class="c1"># AttributeError exception.</span>
-        <span class="c1"># https://docs.python.org/3/reference/datamodel.html#object.__getattr__</span>
+        <span class="c1"># Composite methods are not stored as attributes; build them on access.</span>
         <span class="k">if</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">COMPOSITE_METHODS</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">AttributeError</span><span class="p">(</span>
                 <span class="sa">f</span><span class="s2">"'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="vm">__class__</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">' object has no attribute '</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">'"</span>
             <span class="p">)</span>
 
+        <span class="c1"># Store mmr with auto-requests on this composite method:</span>
+        <span class="k">if</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_composite_requests</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_composite_requests</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">MethodMetadataRequest</span><span class="p">(</span>
+                <span class="n">owner</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">owner</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="n">name</span>
+            <span class="p">)</span>
+        <span class="n">stored_mmr</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_composite_requests</span><span class="p">[</span><span class="n">name</span><span class="p">]</span>
+
+        <span class="c1"># Rebuild fit_predict/fit_transform from fit+predict / fit+transform on every</span>
+        <span class="c1"># access so that they stay up to date:</span>
         <span class="n">requests</span> <span class="o">=</span> <span class="p">{}</span>
         <span class="k">for</span> <span class="n">method</span> <span class="ow">in</span> <span class="n">COMPOSITE_METHODS</span><span class="p">[</span><span class="n">name</span><span class="p">]:</span>
             <span class="n">mmr</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">method</span><span class="p">)</span>
@@ -1115,7 +1210,29 @@
                     <span class="s2">" same request value."</span>
                 <span class="p">)</span>
             <span class="n">requests</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">mmr</span><span class="o">.</span><span class="n">_requests</span><span class="p">)</span>
-        <span class="k">return</span> <span class="n">MethodMetadataRequest</span><span class="p">(</span><span class="n">owner</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">owner</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="n">name</span><span class="p">,</span> <span class="n">requests</span><span class="o">=</span><span class="n">requests</span><span class="p">)</span>
+
+        <span class="c1"># Auto-requests on a composite method may only add metadata which none of</span>
+        <span class="c1"># its component methods have a request for, so that they never override the</span>
+        <span class="c1"># component methods' request values, e.g. the ones set by the user.</span>
+        <span class="n">overlap</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">stored_mmr</span><span class="o">.</span><span class="n">_auto_requests</span> <span class="o">&amp;</span> <span class="nb">set</span><span class="p">(</span><span class="n">requests</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">overlap</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"Auto-requests can only be set on the composite method </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> for"</span>
+                <span class="s2">" metadata which is not already present in the requests of its"</span>
+                <span class="sa">f</span><span class="s2">" component methods (</span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">COMPOSITE_METHODS</span><span class="p">[</span><span class="n">name</span><span class="p">])</span><span class="si">}</span><span class="s2">). Set the"</span>
+                <span class="sa">f</span><span class="s2">" auto-request for </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">overlap</span><span class="p">)</span><span class="si">}</span><span class="s2"> on the component method"</span>
+                <span class="s2">" instead."</span>
+            <span class="p">)</span>
+
+        <span class="n">requests</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">stored_mmr</span><span class="o">.</span><span class="n">_requests</span><span class="p">)</span>
+
+        <span class="n">composed</span> <span class="o">=</span> <span class="n">MethodMetadataRequest</span><span class="p">(</span>
+            <span class="n">owner</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">owner</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="n">name</span><span class="p">,</span> <span class="n">requests</span><span class="o">=</span><span class="n">requests</span>
+        <span class="p">)</span>
+        <span class="c1"># The returned object shares the stored auto-requests, so that calling</span>
+        <span class="c1"># `add_auto_request` on it is persisted for later accesses.</span>
+        <span class="n">composed</span><span class="o">.</span><span class="n">_auto_requests</span> <span class="o">=</span> <span class="n">stored_mmr</span><span class="o">.</span><span class="n">_auto_requests</span>
+        <span class="k">return</span> <span class="n">composed</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_get_param_names</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">method</span><span class="p">,</span> <span class="n">return_alias</span><span class="p">,</span> <span class="n">ignore_self_request</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""Get names of all metadata that can be consumed or routed by specified \</span>
@@ -1337,9 +1454,7 @@
 <span class="sd">    &gt;&gt;&gt; from sklearn.linear_model import LinearRegression</span>
 <span class="sd">    &gt;&gt;&gt; from sklearn.utils.metadata_routing import MetadataRouter, MethodMapping</span>
 <span class="sd">    &gt;&gt;&gt; set_config(enable_metadata_routing=True)</span>
-<span class="sd">    &gt;&gt;&gt; meta_estimator = SelectFromModel(</span>
-<span class="sd">    ...     estimator=LinearRegression().set_fit_request(sample_weight=True)</span>
-<span class="sd">    ... )</span>
+<span class="sd">    &gt;&gt;&gt; meta_estimator = SelectFromModel(estimator=LinearRegression())</span>
 <span class="sd">    &gt;&gt;&gt; router = MetadataRouter(owner=meta_estimator).add(</span>
 <span class="sd">    ...     estimator=meta_estimator.estimator,</span>
 <span class="sd">    ...     method_mapping=MethodMapping()</span>
@@ -1350,7 +1465,7 @@
 <span class="sd">    {'estimator': {'mapping': [{'caller': 'partial_fit', 'callee': 'partial_fit'},</span>
 <span class="sd">                           {'caller': 'fit', 'callee': 'fit'}],</span>
 <span class="sd">               'router': {'fit': {'sample_weight': True},</span>
-<span class="sd">                          'score': {'sample_weight': None}}}}</span>
+<span class="sd">                          'score': {'sample_weight': True}}}}</span>
 <span class="sd">    &gt;&gt;&gt; set_config(enable_metadata_routing=False)</span>
 <span class="sd">    """</span>
 
@@ -1386,6 +1501,13 @@
         <span class="p">}</span>
         <span class="k">return</span> <span class="n">new</span>
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">_actualize_auto_requests</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="c1"># Actualize self-requests on the router; requests on sub-estimators are already</span>
+        <span class="c1"># actualized in `add`.</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_self_request</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_self_request</span><span class="o">.</span><span class="n">_actualize_auto_requests</span><span class="p">()</span>
+        <span class="k">return</span> <span class="bp">self</span>
+
     <span class="k">def</span><span class="w"> </span><span class="nf">add_self_request</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">obj</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""Add `self` (as a :term:`consumer`) to the `MetadataRouter`.</span>
 
@@ -1410,9 +1532,9 @@
 <span class="sd">        self : MetadataRouter</span>
 <span class="sd">            Returns `self`.</span>
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="s2">"_type"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"metadata_request"</span><span class="p">:</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="n">MetadataRequest</span><span class="p">):</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_self_request</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">__sklearn_clone__</span><span class="p">()</span>
-        <span class="k">elif</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="s2">"_get_metadata_request"</span><span class="p">):</span>
+        <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="n">_MetadataRequester</span><span class="p">):</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_self_request</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">_get_metadata_request</span><span class="p">()</span><span class="o">.</span><span class="n">__sklearn_clone__</span><span class="p">()</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
@@ -1731,7 +1853,8 @@
 <span class="sd">    ----------</span>
 <span class="sd">    obj : object</span>
 <span class="sd">        - If the object provides a `get_metadata_routing` method, return a copy</span>
-<span class="sd">            of the output of that method.</span>
+<span class="sd">            of the output of that method, with auto-requests actualized if they</span>
+<span class="sd">            are enabled.</span>
 <span class="sd">        - If the object is already a</span>
 <span class="sd">            :class:`~sklearn.utils.metadata_routing.MetadataRequest` or a</span>
 <span class="sd">            :class:`~sklearn.utils.metadata_routing.MetadataRouter`, return a copy</span>
@@ -1754,23 +1877,24 @@
 <span class="sd">    &gt;&gt;&gt; from sklearn.utils.metadata_routing import get_routing_for_object</span>
 <span class="sd">    &gt;&gt;&gt; X, y = make_classification()</span>
 <span class="sd">    &gt;&gt;&gt; pipe = Pipeline(</span>
-<span class="sd">    ...       [("scaler", StandardScaler()), ("lr_cv", LogisticRegressionCV())]</span>
+<span class="sd">    ...     [("scaler", StandardScaler()), ("lr_cv", LogisticRegressionCV(alphas=10))]</span>
 <span class="sd">    ... )</span>
 <span class="sd">    &gt;&gt;&gt; pipe.fit(X, y) # doctest: +SKIP</span>
-<span class="sd">    Pipeline(steps=[('scaler', StandardScaler()), ('lr_cv', LogisticRegressionCV())])</span>
+<span class="sd">    Pipeline(steps=[('scaler', StandardScaler()), ('lr_cv', LogisticRegressionCV(...))])</span>
 <span class="sd">    &gt;&gt;&gt; type(get_routing_for_object(pipe))</span>
 <span class="sd">    &lt;class 'sklearn.utils._metadata_requests.MetadataRouter'&gt;</span>
 <span class="sd">    &gt;&gt;&gt; type(get_routing_for_object(pipe.named_steps.scaler))</span>
-<span class="sd">    &lt;class 'sklearn.utils._metadata_requests.MetadataRequest'&gt;</span>
+<span class="sd">    &lt;class 'sklearn.utils._metadata_requests.MetadataRouter'&gt;</span>
 <span class="sd">    &gt;&gt;&gt; type(get_routing_for_object(pipe.named_steps.lr_cv))</span>
 <span class="sd">    &lt;class 'sklearn.utils._metadata_requests.MetadataRouter'&gt;</span>
 <span class="sd">    """</span>
-    <span class="c1"># doing this instead of a try/except since an AttributeError could be raised</span>
-    <span class="c1"># for other reasons.</span>
+    <span class="c1"># Doing hasattr instead of try/except since get_metadata_routing() may raise</span>
+    <span class="c1"># AttributeError itself:</span>
     <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="s2">"get_metadata_routing"</span><span class="p">):</span>
-        <span class="k">return</span> <span class="n">obj</span><span class="o">.</span><span class="n">get_metadata_routing</span><span class="p">()</span><span class="o">.</span><span class="n">__sklearn_clone__</span><span class="p">()</span>
-
-    <span class="k">elif</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="s2">"_type"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">in</span> <span class="p">[</span><span class="s2">"metadata_request"</span><span class="p">,</span> <span class="s2">"metadata_router"</span><span class="p">]:</span>
+        <span class="c1"># Auto-requests are actualized here, since they are added inside</span>
+        <span class="c1"># `get_metadata_routing` implementations.</span>
+        <span class="k">return</span> <span class="n">obj</span><span class="o">.</span><span class="n">get_metadata_routing</span><span class="p">()</span><span class="o">.</span><span class="n">__sklearn_clone__</span><span class="p">()</span><span class="o">.</span><span class="n">_actualize_auto_requests</span><span class="p">()</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="p">(</span><span class="n">MetadataRequest</span><span class="p">,</span> <span class="n">MetadataRouter</span><span class="p">)):</span>
         <span class="k">return</span> <span class="n">obj</span><span class="o">.</span><span class="n">__sklearn_clone__</span><span class="p">()</span>
 
     <span class="k">return</span> <span class="n">MetadataRequest</span><span class="p">(</span><span class="n">owner</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
@@ -1958,6 +2082,30 @@
         <span class="k">return</span> <span class="n">func</span>
 
 
+<span class="k">class</span><span class="w"> </span><span class="nc">AutoRequestMixin</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Mixin to auto-request `sample_weight` when auto-requests are enabled.</span>
+
+<span class="sd">    Inherit from this mixin (typically to the left of</span>
+<span class="sd">    :class:`~sklearn.base.BaseEstimator`) to opt into auto-requesting `sample_weight` on</span>
+<span class="sd">    methods that accept it. scikit-learn's own estimators get the same policy</span>
+<span class="sd">    automatically via their `_auto_request_sample_weight` class attribute;</span>
+<span class="sd">    third-party estimators that only inherit from :class:`~sklearn.base.BaseEstimator`</span>
+<span class="sd">    do not.</span>
+
+<span class="sd">    See :ref:`metadata_routing_auto_request` for more details.</span>
+
+<span class="sd">    .. versionadded:: 1.10</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    &gt;&gt;&gt; from sklearn.utils.metadata_routing import AutoRequestMixin</span>
+<span class="sd">    &gt;&gt;&gt; AutoRequestMixin._auto_request_sample_weight</span>
+<span class="sd">    True</span>
+<span class="sd">    """</span>
+
+    <span class="n">_auto_request_sample_weight</span> <span class="o">=</span> <span class="kc">True</span>
+
+
 <span class="k">class</span><span class="w"> </span><span class="nc">_MetadataRequester</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Mixin class for adding metadata request functionality.</span>
 
@@ -1985,6 +2133,8 @@
         <span class="k">def</span><span class="w"> </span><span class="nf">set_split_request</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span> <span class="k">pass</span>
         <span class="k">def</span><span class="w"> </span><span class="nf">set_transform_request</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span> <span class="k">pass</span>
         <span class="k">def</span><span class="w"> </span><span class="nf">set_inverse_transform_request</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span> <span class="k">pass</span>
+        <span class="k">def</span><span class="w"> </span><span class="nf">set_on_fit_task_begin_request</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span> <span class="k">pass</span>
+        <span class="k">def</span><span class="w"> </span><span class="nf">set_on_fit_task_end_request</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span> <span class="k">pass</span>
         <span class="c1"># fmt: on</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">__init_subclass__</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
@@ -2040,6 +2190,18 @@
             <span class="c1"># ``get_metadata_routing`` is called. Here we are going to ignore</span>
             <span class="c1"># all the issues and make sure class definition does not fail.</span>
             <span class="k">pass</span>
+
+        <span class="c1"># Set the `_auto_request_sample_weight` attribute on scikit-learn estimators</span>
+        <span class="c1"># that inherit from `BaseEstimator` (unless they already define it). Note that</span>
+        <span class="c1"># third-party do not set this attribute but they can opt in by inheriting from</span>
+        <span class="c1"># `AutoRequestMixin`.</span>
+        <span class="k">if</span> <span class="p">(</span>
+            <span class="bp">cls</span><span class="o">.</span><span class="vm">__module__</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"sklearn."</span><span class="p">)</span>
+            <span class="ow">and</span> <span class="s2">"_auto_request_sample_weight"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">cls</span><span class="o">.</span><span class="vm">__dict__</span>
+            <span class="ow">and</span> <span class="nb">any</span><span class="p">(</span><span class="n">base</span><span class="o">.</span><span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"BaseEstimator"</span> <span class="k">for</span> <span class="n">base</span> <span class="ow">in</span> <span class="bp">cls</span><span class="o">.</span><span class="vm">__mro__</span><span class="p">[</span><span class="mi">1</span><span class="p">:])</span>
+        <span class="p">):</span>
+            <span class="bp">cls</span><span class="o">.</span><span class="n">_auto_request_sample_weight</span> <span class="o">=</span> <span class="kc">True</span>
+
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">__init_subclass__</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
 
     <span class="nd">@classmethod</span>
@@ -2050,6 +2212,12 @@
         <span class="n">ignore_params</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="p">):</span>
 <span class="w">        </span><span class="sd">"""Get class level metadata request values.</span>
+
+<span class="sd">        Potential metadata per method is discovered in two steps:</span>
+<span class="sd">        1. Creating metadata requests by checking method signatures for passable</span>
+<span class="sd">        metadata.</span>
+<span class="sd">        2. Overriding metadata requests with the metadata request values set at</span>
+<span class="sd">        class level via the `__metadata_request__{method}` class attributes.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
@@ -2068,12 +2236,6 @@
 <span class="sd">        -------</span>
 <span class="sd">        requests : dict</span>
 <span class="sd">            A dictionary of metadata request values.</span>
-
-<span class="sd">        Notes</span>
-<span class="sd">        -----</span>
-<span class="sd">        This method first checks the `method`'s signature for passable metadata and then</span>
-<span class="sd">        updates these with the metadata request values set at class level via the</span>
-<span class="sd">        ``__metadata_request__{method}`` class attributes.</span>
 
 <span class="sd">        This method (being a class-method), does not take request values set at</span>
 <span class="sd">        instance level into account.</span>
@@ -2101,6 +2263,8 @@
 
         <span class="n">ignore_params</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span> <span class="k">if</span> <span class="n">ignore_params</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">set</span><span class="p">(</span><span class="n">ignore_params</span><span class="p">)</span>
         <span class="n">ignore_params</span><span class="o">.</span><span class="n">update</span><span class="p">({</span><span class="s2">"X"</span><span class="p">,</span> <span class="s2">"y"</span><span class="p">,</span> <span class="s2">"Y"</span><span class="p">,</span> <span class="s2">"Xt"</span><span class="p">,</span> <span class="s2">"yt"</span><span class="p">})</span>
+        <span class="k">if</span> <span class="n">method_name</span> <span class="ow">in</span> <span class="n">CALLBACK_METHODS</span><span class="p">:</span>
+            <span class="n">ignore_params</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">CALLBACK_NOT_ROUTED_PARAMS</span><span class="p">)</span>
 
         <span class="n">params</span><span class="p">:</span> <span class="n">defaultdict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Union</span><span class="p">[</span><span class="nb">bool</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]]</span> <span class="o">=</span> <span class="n">defaultdict</span><span class="p">(</span>
             <span class="nb">str</span><span class="p">,</span>
@@ -2175,6 +2339,15 @@
                         <span class="p">),</span>
                     <span class="p">),</span>
                 <span class="p">)</span>
+
+        <span class="c1"># This adds auto-requests for `sample_weight` for all consuming methods of</span>
+        <span class="c1"># scikit-learn estimators:</span>
+        <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"_auto_request_sample_weight"</span><span class="p">,</span> <span class="kc">False</span><span class="p">):</span>
+            <span class="k">for</span> <span class="n">method</span> <span class="ow">in</span> <span class="n">SIMPLE_METHODS</span><span class="p">:</span>
+                <span class="n">method_request</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">requests</span><span class="p">,</span> <span class="n">method</span><span class="p">)</span>
+                <span class="k">if</span> <span class="s2">"sample_weight"</span> <span class="ow">in</span> <span class="n">method_request</span><span class="o">.</span><span class="n">requests</span><span class="p">:</span>
+                    <span class="n">method_request</span><span class="o">.</span><span class="n">add_auto_request</span><span class="p">(</span><span class="s2">"sample_weight"</span><span class="p">)</span>
+
         <span class="k">return</span> <span class="n">requests</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">get_metadata_routing</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
@@ -2218,6 +2391,9 @@
 <span class="sd">    per method that the routed metadata had been requested by the underlying</span>
 <span class="sd">    estimator, and extracts a mapping of the given metadata to the requested</span>
 <span class="sd">    metadata based on the routing information defined by the `MetadataRouter`.</span>
+
+<span class="sd">    A ``sample_weight=None`` entry in ``kwargs`` means that no weights were passed. It</span>
+<span class="sd">    is dropped and neither validated nor routed.</span>
 
 <span class="sd">    Note that if routing is not enabled and ``kwargs`` is empty, then it</span>
 <span class="sd">    returns an empty routing where ``process_routing(...).ANYTHING.ANY_METHOD``</span>
@@ -2273,6 +2449,8 @@
 <span class="sd">    {'estimator': {'fit': {'sample_weight': array([1, 1, 2])}}}</span>
 <span class="sd">    &gt;&gt;&gt; set_config(enable_metadata_routing=False)</span>
 <span class="sd">    """</span>
+    <span class="k">if</span> <span class="s2">"sample_weight"</span> <span class="ow">in</span> <span class="n">kwargs</span> <span class="ow">and</span> <span class="n">kwargs</span><span class="p">[</span><span class="s2">"sample_weight"</span><span class="p">]</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"sample_weight"</span><span class="p">)</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">kwargs</span><span class="p">:</span>
         <span class="c1"># If routing is not enabled and kwargs are empty, then we don't have to</span>
         <span class="c1"># try doing any routing, we can simply return a structure which returns</span>
@@ -2374,8 +2552,8 @@
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
-<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -2386,7 +2564,7 @@
 
   <p class="copyright">
     
-      © Copyright 2021-2026, MNE Developers. Last updated on 2026-12-03.
+      © Copyright 2021-2026, MNE Developers. Last updated on 2026-12-11.
       <br/>
     
   </p>
@@ -2408,7 +2586,7 @@
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.24.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
 </p></div>
       
     </div>
