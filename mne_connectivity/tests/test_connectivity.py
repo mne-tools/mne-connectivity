@@ -149,12 +149,14 @@ def test_connectivity_containers(conn_cls):
     correct_numpy_input = np.ones(correct_numpy_shape)
 
     # test initialization error checks
+    with pytest.raises(TypeError, match="required positional argument: 'indices'"):
+        conn_cls(correct_numpy_input, n_nodes=n_nodes, **extra_kwargs)
     with pytest.raises(
         TypeError, match="Connectivity data must be passed in as a numpy array"
     ):
-        conn_cls(data=data, n_nodes=2, **extra_kwargs)
+        conn_cls(data=data, indices="all", n_nodes=2, **extra_kwargs)
     with pytest.raises(RuntimeError, match="Data"):
-        conn_cls(data=bad_numpy_input, n_nodes=2, **extra_kwargs)
+        conn_cls(data=bad_numpy_input, indices="all", n_nodes=2, **extra_kwargs)
     with pytest.raises(ValueError, match="If indices are passed"):
         conn_cls(
             data=correct_numpy_input, indices=bad_indices, n_nodes=2, **extra_kwargs
@@ -200,9 +202,7 @@ def test_connectivity_containers(conn_cls):
         conn_cls, n_nodes=n_nodes, tril=False, n_epochs=n_epochs, indices=indices
     )
     indexed_numpy_input = np.ones(indexed_numpy_shape)
-    conn2 = conn_cls(
-        data=indexed_numpy_input, n_nodes=2, indices=indices, **index_kwargs
-    )
+    conn2 = conn_cls(indexed_numpy_input, indices, n_nodes=2, **index_kwargs)
     conn3 = conn_cls(
         data=indexed_numpy_input, n_nodes=3, indices=indices, **index_kwargs
     )
@@ -336,7 +336,7 @@ def test_connectivity_containers_multivariate(conn_cls):
         ValueError,
         match=error_msg,
     ):
-        conn_cls(data=data, n_nodes=len(chans), indicess="all", **index_kwargs)
+        conn_cls(data=data, n_nodes=len(chans), indices="all", **index_kwargs)
     with pytest.raises(
         ValueError,
         match=error_msg,
@@ -344,7 +344,7 @@ def test_connectivity_containers_multivariate(conn_cls):
         conn_cls(
             data=data,
             n_nodes=len(chans),
-            indicess=(np.arange(3), np.arange(3)),
+            indices=(np.arange(3), np.arange(3)),
             **index_kwargs,
         )
 
@@ -570,6 +570,8 @@ def test_io(conn_cls, tmpdir):
     correct_numpy_input = np.ones(correct_numpy_shape)
 
     # create the connectivity data structure
+    if conn_cls not in (VARConnectivity, EpochVARConnectivity):
+        extra_kwargs["indices"] = "all"
     conn = conn_cls(data=correct_numpy_input, n_nodes=n_nodes, **extra_kwargs)
 
     # temporary conn save
@@ -608,7 +610,7 @@ def test_deprecated_method_renaming_io(method_old_new, tmpdir):
     # Save connectivity container with deprecated method name
     n_nodes = 3
     data = np.ones((n_nodes**2,))
-    conn = Connectivity(data=data, n_nodes=n_nodes, method=method_old)
+    conn = Connectivity(data=data, indices="all", n_nodes=n_nodes, method=method_old)
     conn.save(os.path.join(tmpdir, "connectivity.h5"))
 
     # Read the connectivity container back in
@@ -652,7 +654,7 @@ def test_deprecated_var_io(dynamic, n_lags, tmpdir):
         cls = Connectivity
 
     # Save deprecated VAR model
-    conn = cls(data=data, n_nodes=n_nodes, method=method, **conn_kwargs)
+    conn = cls(data=data, indices="all", n_nodes=n_nodes, method=method, **conn_kwargs)
     conn.xarray.attrs["lags"] = n_lags  # lags were a kwarg, not a dim coordinate
     conn.save(os.path.join(tmpdir, "connectivity.h5"))
 
@@ -701,6 +703,8 @@ def test_append(conn_cls, has_metadata, tmp_path):
 
     # create the connectivity data structure
     metadata = pd.DataFrame({"batch": [0] * len(events)}) if has_metadata else None
+    if conn_cls is not EpochVARConnectivity:
+        extra_kwargs["indices"] = "all"
     conn = conn_cls(
         data=correct_numpy_input,
         n_nodes=2,
@@ -945,6 +949,7 @@ def test_combine_errors(conn_cls, aggr_dim):
         conn_cls, n_nodes=n_nodes, tril=False, n_epochs=n_epochs
     )
     rng = np.random.default_rng(44)
+    extra_kwargs["indices"] = "all"
     data = rng.random(correct_numpy_shape)
     con = conn_cls(data=data, n_nodes=n_nodes, **extra_kwargs)
 
@@ -996,7 +1001,7 @@ def test_combine_errors(conn_cls, aggr_dim):
 def test_save_overwrite(tmp_path):
     """Test that save overwrites only when requested."""
     data = np.ones((2**2,))
-    conn = Connectivity(data=data, n_nodes=2)
+    conn = Connectivity(data=data, indices="all", n_nodes=2)
     fname = tmp_path / "connectivity.h5"
 
     # first save to a new path
@@ -1015,7 +1020,7 @@ def test_save_overwrite(tmp_path):
 
 def test_io_h5netcdf_missing(tmp_path):
     """Test that missing h5netcdf errors when saving/loading."""
-    conn = Connectivity(data=np.ones((4,)), n_nodes=2)
+    conn = Connectivity(data=np.ones((4,)), indices="all", n_nodes=2)
 
     with patch.dict("sys.modules", {"h5netcdf": None}):
         with pytest.raises(RuntimeError, match="For saving connectivity containers"):
@@ -1031,7 +1036,7 @@ def test_io_h5netcdf_missing(tmp_path):
 @pytest.mark.skipif(find_spec("h5netcdf") is None, reason="IO requires h5netcdf")
 def test_io_netcdf_deprecation(tmp_path):
     """Test IO for deprecated netCDF format."""
-    conn = Connectivity(data=np.ones((4,)), n_nodes=2)
+    conn = Connectivity(data=np.ones((4,)), indices="all", n_nodes=2)
 
     # Valid endings: .h5 and .hdf5
     conn.save(tmp_path / "test.h5")
