@@ -362,9 +362,6 @@ info : mne.Info | None
     measurement. Used to split the figures by channel types and identify bad channels.
     If ``None`` (default), all channels are assumed to be good ``'misc'`` channels.
 """
-docdict["viz_info_circle"] = docdict["viz_info"].replace(
-    "split the figures by channel types and ", ""
-)
 
 docdict["viz_picks"] = """
 picks : str | array_like | slice | None

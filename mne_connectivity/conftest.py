@@ -9,7 +9,7 @@ from contextlib import contextmanager, suppress
 
 import numpy as np
 import pytest
-from mne import EpochsArray, create_info
+from mne import EpochsArray, create_info, pick_info
 from mne.utils import _check_qt_version
 from packaging.version import Version
 
@@ -24,6 +24,44 @@ def data_make_full():
     data = rng.standard_normal((n_epochs, n_channels, n_times))
     info = create_info(ch_names=n_channels, sfreq=sfreq, ch_types="eeg")
     return EpochsArray(data, info=info)
+
+
+@pytest.fixture(params=["eeg", "directed", "symmetric", "symmetric-permuted"])
+def sensor_pairs(request):
+    """Build connections with known physical endpoints and expected figure titles."""
+    from mne_connectivity import Connectivity
+
+    # Distinct sensor names must stay distinct even if display labels replace "~".
+    names = ["A~B", "A-B", "C"]
+    kinds = ["eeg", "eeg", "eeg" if request.param == "eeg" else "dbs"]
+    info = create_info(names, 100, kinds)
+    for idx, ch in enumerate(info["chs"]):
+        ch["loc"][:3] = [idx * 0.1, 0, 0]
+    data = np.array([[1, 0.95, 0.75], [0.95, 1, 0.5], [0.75, 0.5, 1]])
+    if request.param.startswith("symmetric"):
+        order = [0, 2, 1] if request.param == "symmetric-permuted" else [0, 1, 2]
+        info = pick_info(info, order)
+        con = Connectivity(
+            data[np.ix_(order, order)].ravel(),
+            names=info.ch_names,
+            n_nodes=3,
+            indices="all",
+            method="coh",
+        )
+        expected = {"EEG ~ EEG": [(0, 1)], "DBS ~ EEG": [(0, 2), (1, 2)]}
+    else:
+        con = Connectivity(
+            data[[0, 0, 2], [1, 2, 1]],
+            names=names,
+            n_nodes=3,
+            indices=([0, 0, 2], [1, 2, 1]),
+        )
+        expected = (
+            {"": [(0, 1), (0, 2), (1, 2)]}
+            if request.param == "eeg"
+            else {"EEG ~ EEG": [(0, 1)], "EEG ~ DBS": [(0, 2)], "DBS ~ EEG": [(1, 2)]}
+        )
+    return con, info, expected, data
 
 
 def has_pyvista():

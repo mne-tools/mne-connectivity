@@ -12,11 +12,13 @@ from matplotlib.colors import to_rgb
 from mne.utils import _validate_type
 from mne.utils.check import _check_option
 from mne.viz.circle import _plot_connectivity_circle
+from mne.viz.utils import plt_show
 
 from ..utils import fill_doc
 from .helpers import (
     _check_data_is_real,
     _check_info,
+    _get_connection_types,
     _get_node_names_and_indices,
     _handle_data_and_indices,
     _handle_picks,
@@ -70,7 +72,7 @@ def plot_circle_connectivity(
 
         .. versionchanged:: 1.0
            Arrays are no longer supported, so the ``indices`` parameter was removed.
-    %(viz_info_circle)s
+    %(viz_info)s
 
         .. versionadded:: 1.0
     %(viz_picks)s
@@ -88,7 +90,7 @@ def plot_circle_connectivity(
            Replaces the ``node_names`` parameter.
     n_lines : int | None
         If not ``None``, only the ``n_lines`` strongest connections
-        (``strength=abs(con)``) are drawn.
+        (``strength=abs(con)``) of each connection type are drawn.
     node_angles : array, shape (n_nodes,) | None
         Array with node positions in degrees, in the order of ``con.names``. If
         ``None``, the nodes are equally spaced on the circle. See
@@ -146,7 +148,7 @@ def plot_circle_connectivity(
     padding : float
         Space to add around figure to accommodate long labels.
     ax : instance of matplotlib.projections.polar.PolarAxes | None
-        The axes to use to plot the connectivity circle.
+        The axes to use when plotting a single connection type.
     interactive : bool
         When enabled, left-click on a node to show only connections to that node.
         Right-click shows all connections.
@@ -157,10 +159,9 @@ def plot_circle_connectivity(
 
     Returns
     -------
-    fig : instance of matplotlib.figure.Figure
-        The figure handle.
-    ax : instance of matplotlib.projections.polar.PolarAxes
-        The subplot handle.
+    plot : tuple | list of tuple
+        The (figure, polar axes) pair. If multiple connection types are drawn,
+        a list of pairs is returned, one per type, each with its own color scale.
 
     Notes
     -----
@@ -192,62 +193,87 @@ def plot_circle_connectivity(
 
     # get the connections to show: without trivial self-connections, the duplicate
     # half of symmetric data, connections of bad channels, and unpicked connections
-    data, indices, is_multivar, _, duplicate_cons_mask = _handle_data_and_indices(
-        con, info
+    data, indices, is_multivar, is_symmetric, duplicate_cons_mask = (
+        _handle_data_and_indices(con, info)
     )
     if is_multivar:
         raise ValueError("Multivariate connectivity is not supported.")
     node_names, _ = _get_node_names_and_indices(con.names, node_aliases, indices, False)
-    keep = ~duplicate_cons_mask
-    picked = np.zeros(len(data), dtype=bool)
-    picked[_handle_picks(picks, exclude, info, indices, False, selection)] = True
-    keep &= picked
-    data, indices = data[keep], (indices[0][keep], indices[1][keep])
-    if data.size == 0:
+    picks = _handle_picks(picks, exclude, info, indices, False, selection)
+    # Keep one representative of each symmetric pair.
+    picks = np.asarray(picks, dtype=int)[~duplicate_cons_mask[picks]]
+    con_types = _get_connection_types(
+        info, tuple(idx[picks] for idx in indices), is_symmetric=is_symmetric
+    )
+    if not picks.size:
         raise ValueError(
             "There are no connections to plot. Check `picks`, `selection`, and "
             "`exclude`, and the bad channels in `info`."
         )
 
-    # choose the colormap and limits from the connections that are drawn
-    values = data[np.isfinite(data)]
-    if n_lines is not None and values.size > n_lines:  # only the strongest are drawn
-        values = values[np.abs(values) >= np.sort(np.abs(values))[-n_lines]]
-    vmin, vmax = _setup_vmin_vmax(values, vmin, vmax)
     if np.mean(to_rgb(facecolor)) < 0.5 and "berlin" in matplotlib.colormaps:
         pos_neg_cmap = "berlin"
     else:
         pos_neg_cmap = "RdBu_r"
-    colormap = _setup_cmap(
-        colormap, vmin, vmax, pos_cmap="hot", neg_cmap="hot", pos_neg_cmap=pos_neg_cmap
-    )
-
-    return _plot_connectivity_circle(
-        con=data,
-        node_names=node_names,
-        indices=indices,
-        n_lines=n_lines,
-        node_angles=node_angles,
-        node_width=node_width,
-        node_height=node_height,
-        node_colors=node_colors,
-        facecolor=facecolor,
-        textcolor=textcolor,
-        node_edgecolor=node_edgecolor,
-        linewidth=linewidth,
-        colormap=colormap,
-        vmin=vmin,
-        vmax=vmax,
-        colorbar=colorbar,
-        title=title,
-        colorbar_size=colorbar_size,
-        colorbar_pos=colorbar_pos,
-        fontsize_title=fontsize_title,
-        fontsize_names=fontsize_names,
-        fontsize_colorbar=fontsize_colorbar,
-        padding=padding,
-        ax=ax,
-        interactive=interactive,
-        node_linewidth=node_linewidth,
-        show=show,
-    )
+    types = np.unique(con_types)
+    if ax is not None and len(types) > 1:
+        raise ValueError("A single ax cannot display multiple connection types.")
+    plots = []
+    for con_type in types:
+        selected = picks[con_types == con_type]
+        if n_lines is not None and len(selected) > n_lines:
+            strength = np.abs(data[selected])
+            selected = selected[strength >= np.sort(strength)[-n_lines]]
+        type_vmin, type_vmax = _setup_vmin_vmax(data[selected], vmin, vmax)
+        # A whole group can be clipped by an explicit limit. Keep that limit
+        # fixed and extend only the automatic side of the scale.
+        if type_vmin >= type_vmax:
+            if vmin is not None and vmax is None:
+                type_vmax = type_vmin + 0.1 * (abs(type_vmin) or 1.0)
+            elif vmax is not None and vmin is None:
+                type_vmin = type_vmax - 0.1 * (abs(type_vmax) or 1.0)
+        type_cmap = _setup_cmap(
+            colormap,
+            type_vmin,
+            type_vmax,
+            pos_cmap="hot",
+            neg_cmap="hot",
+            pos_neg_cmap=pos_neg_cmap,
+        )
+        if type_vmin == type_vmax:
+            margin = 0.1 * (abs(type_vmin) or 1.0)
+            type_vmin, type_vmax = type_vmin - margin, type_vmax + margin
+        group_title = title
+        if len(types) > 1:
+            group_title = f"{title} | {con_type}" if title else con_type
+        plot = _plot_connectivity_circle(
+            con=data[selected],
+            node_names=node_names,
+            indices=tuple(idx[selected] for idx in indices),
+            node_angles=node_angles,
+            node_width=node_width,
+            node_height=node_height,
+            node_colors=node_colors,
+            facecolor=facecolor,
+            textcolor=textcolor,
+            node_edgecolor=node_edgecolor,
+            linewidth=linewidth,
+            colormap=type_cmap,
+            vmin=type_vmin,
+            vmax=type_vmax,
+            colorbar=colorbar,
+            title=group_title,
+            colorbar_size=colorbar_size,
+            colorbar_pos=colorbar_pos,
+            fontsize_title=fontsize_title,
+            fontsize_names=fontsize_names,
+            fontsize_colorbar=fontsize_colorbar,
+            padding=padding,
+            ax=ax,
+            interactive=interactive,
+            node_linewidth=node_linewidth,
+            show=False,
+        )
+        plots.append(plot)
+    plt_show(show)
+    return plots[0] if len(plots) == 1 else plots
