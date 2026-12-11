@@ -186,6 +186,6 @@ def test_degree():
         degree(np.zeros((5, 5, 5)))
 
     # call degree using a connectivity object
-    conn = Connectivity(data=np.zeros((4,)), n_nodes=2)
+    conn = Connectivity(data=np.zeros((4,)), indices="all", n_nodes=2)
     deg = degree(conn)
     assert_array_equal(deg, [0, 0])
