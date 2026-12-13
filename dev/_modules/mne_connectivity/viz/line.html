@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>mne_connectivity.viz.line &#8212; MNE-Connectivity 0.10.0.dev78+gc917cf6ce documentation</title>
+    <title>mne_connectivity.viz.line &#8212; MNE-Connectivity 0.10.0.dev79+g2712d815d documentation</title>
   
   
   
@@ -43,7 +43,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../../_static/documentation_options.js?v=3fb9bee4"></script>
+    <script src="../../../_static/documentation_options.js?v=11ebe4b2"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -133,7 +133,7 @@
   
   
   
-    <p class="title logo__title">MNE-Connectivity 0.10.0.dev78+gc917cf6ce documentation</p>
+    <p class="title logo__title">MNE-Connectivity 0.10.0.dev79+g2712d815d documentation</p>
   
 </a></div>
     
@@ -487,8 +487,9 @@
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
-<span class="sd">    con : ~mne_connectivity.SpectralConnectivity</span>
-<span class="sd">        The spectral connectivity object to plot.</span>
+<span class="sd">    con : SpectralConnectivity | EpochSpectralConnectivity</span>
+<span class="sd">        The spectral connectivity object to plot. Epoched connectivity is</span>
+<span class="sd">        averaged over epochs before plotting.</span>
 <span class="sd">    %(viz_info)s</span>
 <span class="sd">    %(viz_picks)s</span>
 <span class="sd">    %(viz_selection_line)s</span>
@@ -512,9 +513,16 @@
 <span class="sd">    %(viz_circle_line_note)s</span>
 <span class="sd">    %(viz_components_extra_con_note)s</span>
 <span class="sd">    """</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">mne_connectivity</span><span class="w"> </span><span class="kn">import</span> <span class="n">SpectralConnectivity</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">mne_connectivity</span><span class="w"> </span><span class="kn">import</span> <span class="n">EpochSpectralConnectivity</span><span class="p">,</span> <span class="n">SpectralConnectivity</span>
 
-    <span class="n">_validate_type</span><span class="p">(</span><span class="n">con</span><span class="p">,</span> <span class="n">SpectralConnectivity</span><span class="p">,</span> <span class="s2">"`con`"</span><span class="p">,</span> <span class="s2">"SpectralConnectivity"</span><span class="p">)</span>
+    <span class="n">_validate_type</span><span class="p">(</span>
+        <span class="n">con</span><span class="p">,</span>
+        <span class="p">(</span><span class="n">SpectralConnectivity</span><span class="p">,</span> <span class="n">EpochSpectralConnectivity</span><span class="p">),</span>
+        <span class="s2">"`con`"</span><span class="p">,</span>
+        <span class="s2">"SpectralConnectivity or EpochSpectralConnectivity"</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">con</span><span class="p">,</span> <span class="n">EpochSpectralConnectivity</span><span class="p">):</span>
+        <span class="n">con</span> <span class="o">=</span> <span class="n">con</span><span class="o">.</span><span class="n">combine_epochs</span><span class="p">()</span>  <span class="c1"># average over epochs</span>
 
     <span class="k">return</span> <span class="n">_plot_line_connectivity</span><span class="p">(</span>
         <span class="n">con</span><span class="o">=</span><span class="n">con</span><span class="p">,</span>
@@ -562,8 +570,9 @@
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
-<span class="sd">    con : ~mne_connectivity.TemporalConnectivity</span>
-<span class="sd">        The temporal connectivity object to plot.</span>
+<span class="sd">    con : TemporalConnectivity | EpochTemporalConnectivity</span>
+<span class="sd">        The temporal connectivity object to plot. Epoched connectivity is</span>
+<span class="sd">        averaged over epochs before plotting.</span>
 <span class="sd">    %(viz_info)s</span>
 <span class="sd">    %(viz_picks)s</span>
 <span class="sd">    %(viz_selection_line)s</span>
@@ -587,9 +596,16 @@
 <span class="sd">    %(viz_circle_line_note)s</span>
 <span class="sd">    %(viz_components_extra_con_note)s</span>
 <span class="sd">    """</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">mne_connectivity</span><span class="w"> </span><span class="kn">import</span> <span class="n">TemporalConnectivity</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">mne_connectivity</span><span class="w"> </span><span class="kn">import</span> <span class="n">EpochTemporalConnectivity</span><span class="p">,</span> <span class="n">TemporalConnectivity</span>
 
-    <span class="n">_validate_type</span><span class="p">(</span><span class="n">con</span><span class="p">,</span> <span class="n">TemporalConnectivity</span><span class="p">,</span> <span class="s2">"`con`"</span><span class="p">,</span> <span class="s2">"TemporalConnectivity"</span><span class="p">)</span>
+    <span class="n">_validate_type</span><span class="p">(</span>
+        <span class="n">con</span><span class="p">,</span>
+        <span class="p">(</span><span class="n">TemporalConnectivity</span><span class="p">,</span> <span class="n">EpochTemporalConnectivity</span><span class="p">),</span>
+        <span class="s2">"`con`"</span><span class="p">,</span>
+        <span class="s2">"TemporalConnectivity or EpochTemporalConnectivity"</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">con</span><span class="p">,</span> <span class="n">EpochTemporalConnectivity</span><span class="p">):</span>
+        <span class="n">con</span> <span class="o">=</span> <span class="n">con</span><span class="o">.</span><span class="n">combine_epochs</span><span class="p">()</span>  <span class="c1"># average over epochs</span>
 
     <span class="k">return</span> <span class="n">_plot_line_connectivity</span><span class="p">(</span>
         <span class="n">con</span><span class="o">=</span><span class="n">con</span><span class="p">,</span>
@@ -1180,7 +1196,7 @@
 
   <p class="copyright">
     
-      © Copyright 2021-2026, MNE Developers. Last updated on 2026-12-11.
+      © Copyright 2021-2026, MNE Developers. Last updated on 2026-12-13.
       <br/>
     
   </p>
