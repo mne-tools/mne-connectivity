@@ -222,13 +222,22 @@ def _handle_picks(
     not marked as duplicates, so that they are always plotted.
     """
     # Check if picks are connection indices or channel names/types/indices
-    if _check_if_tuple_indices(picks):  # picks are connection indices
+    if _check_if_tuple_indices(picks):  # picks are in con.indices format
+        raise ValueError(
+            "For picking connections by indices, `picks` should be an array-like of "
+            "tuples. One tuple should be provided per connection to plot, with each "
+            "containing the seed and target indices, respectively, of that connection."
+        )
+    if isinstance(picks, (list, tuple, np.ndarray)) and all(
+        isinstance(pick, tuple) for pick in picks
+    ):  # picks are connection indices
         logger.info("Treating `picks` as connection indices.")
-        if len(picks[0]) != len(picks[1]):
+        if not all(len(pick) == 2 for pick in picks):
             raise ValueError(
-                "When `picks` is a tuple of connection indices, the two arrays must "
-                f"have the same length, got {len(picks[0])} and {len(picks[1])}."
+                "When `picks` is an array-like of connection indices, each tuple must "
+                "have length 2 for the seed and target indices, respectively."
             )
+        picks = tuple(pick for pick in zip(*picks))  # convert to normal indices format
         picks_is_multivar = _check_if_multivariate_indices(picks)
         if is_multivar != picks_is_multivar:
             raise ValueError(
