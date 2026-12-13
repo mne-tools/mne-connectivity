@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>mne_connectivity.SpectroTemporalConnectivity &#8212; MNE-Connectivity 0.10.0.dev79+g2712d815d documentation</title>
+    <title>mne_connectivity.SpectroTemporalConnectivity &#8212; MNE-Connectivity 0.10.0.dev80+g74d1f18e3 documentation</title>
   
   
   
@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=11ebe4b2"></script>
+    <script src="../_static/documentation_options.js?v=047576d2"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -136,7 +136,7 @@
   
   
   
-    <p class="title logo__title">MNE-Connectivity 0.10.0.dev79+g2712d815d documentation</p>
+    <p class="title logo__title">MNE-Connectivity 0.10.0.dev80+g74d1f18e3 documentation</p>
   
 </a></div>
     
@@ -917,6 +917,12 @@ used, e.g., RGBA tuples, named colors.</p>
 </dd>
 <dt><strong>textcolor</strong><span class="classifier"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="docutils literal notranslate"><span class="pre">str</span></code></a></span></dt><dd><p>Color to use for text. See <a class="reference external" href="https://matplotlib.org/stable/api/colors_api.html#module-matplotlib.colors" title="(in Matplotlib v3.11.2)"><code class="xref py py-mod docutils literal notranslate"><span class="pre">matplotlib.colors</span></code></a>.</p>
 </dd>
+<dt><strong>node_textcolors</strong><span class="classifier"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="docutils literal notranslate"><span class="pre">list</span></code></a> of <a class="reference external" href="https://matplotlib.org/stable/api/colors_api.html" title="(in Matplotlib v3.11.2)"><span class="xref std std-doc">color</span></a> | <a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="docutils literal notranslate"><span class="pre">None</span></code></a></span></dt><dd><p>Colors to use for the node names, one per node in the order of <code class="docutils literal notranslate"><span class="pre">con.names</span></code>.
+If <code class="docutils literal notranslate"><span class="pre">None</span></code> (default), <code class="docutils literal notranslate"><span class="pre">textcolor</span></code> is used.</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.0.</span></p>
+</div>
+</dd>
 <dt><strong>node_edgecolor</strong><span class="classifier"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="docutils literal notranslate"><span class="pre">str</span></code></a></span></dt><dd><p>Color to use for lines around nodes. See <a class="reference external" href="https://matplotlib.org/stable/api/colors_api.html#module-matplotlib.colors" title="(in Matplotlib v3.11.2)"><code class="xref py py-mod docutils literal notranslate"><span class="pre">matplotlib.colors</span></code></a>.</p>
 </dd>
 <dt><strong>linewidth</strong><span class="classifier"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="docutils literal notranslate"><span class="pre">float</span></code></a></span></dt><dd><p>Line width to use for connections.</p>
@@ -937,6 +943,14 @@ If both <code class="docutils literal notranslate"><span class="pre">vmin</span>
 both positive and negative values, the limits are symmetric around zero.</p>
 <div class="versionchanged">
 <p><span class="versionmodified changed">Changed in version 1.0: </span>Automatic limits for data with both signs are symmetric around zero.</p>
+</div>
+</dd>
+<dt><strong>cnorm</strong><span class="classifier"><a class="reference external" href="https://matplotlib.org/stable/api/_as_gen/matplotlib.colors.Normalize.html#matplotlib.colors.Normalize" title="(in Matplotlib v3.11.2)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">matplotlib.colors.Normalize</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="docutils literal notranslate"><span class="pre">None</span></code></a></span></dt><dd><p>How to normalize the colormap. If <code class="docutils literal notranslate"><span class="pre">None</span></code> (default), standard linear normalization
+is performed. If not <code class="docutils literal notranslate"><span class="pre">None</span></code>, <code class="docutils literal notranslate"><span class="pre">vmin</span></code> and <code class="docutils literal notranslate"><span class="pre">vmax</span></code> will be ignored. See
+<a class="reference external" href="https://matplotlib.org/stable/users/explain/colors/colormapnorms.html#colormapnorms" title="(in Matplotlib v3.11.2)"><span class="xref std std-ref">Matplotlib docs</span></a> for more details on colormap
+normalization.</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.0.</span></p>
 </div>
 </dd>
 <dt><strong>colorbar</strong><span class="classifier"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bltin-boolean-values" title="(in Python v3.15)"><span class="xref std std-ref">bool</span></a></span></dt><dd><p>Display a colorbar or not.</p>
