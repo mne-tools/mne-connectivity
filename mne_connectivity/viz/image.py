@@ -55,11 +55,7 @@ def plot_spectrotemporal_connectivity(
     ----------
     con : SpectroTemporalConnectivity | EpochSpectroTemporalConnectivity
         The spectro-temporal connectivity object to plot. Epoched connectivity is
-        averaged over epochs; use ``con.combine_epochs()`` first to average
-        differently (e.g., the median).
-
-        .. versionchanged:: 1.0
-           Support for epoched connectivity.
+        averaged over epochs before plotting.
     %(viz_info)s
     %(viz_picks)s
     %(viz_selection)s

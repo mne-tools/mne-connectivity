@@ -49,12 +49,8 @@ def plot_spectral_connectivity(
     Parameters
     ----------
     con : SpectralConnectivity | EpochSpectralConnectivity
-        The spectral connectivity object to plot. Epoched connectivity is averaged over
-        epochs; use ``con.combine_epochs()`` first to average differently
-        (e.g., the median).
-
-        .. versionchanged:: 1.0
-           Support for epoched connectivity.
+        The spectral connectivity object to plot. Epoched connectivity is
+        averaged over epochs before plotting.
     %(viz_info)s
     %(viz_picks)s
     %(viz_selection_line)s
@@ -133,12 +129,8 @@ def plot_temporal_connectivity(
     Parameters
     ----------
     con : TemporalConnectivity | EpochTemporalConnectivity
-        The temporal connectivity object to plot. Epoched connectivity is averaged over
-        epochs; use ``con.combine_epochs()`` first to average differently
-        (e.g., the median).
-
-        .. versionchanged:: 1.0
-           Support for epoched connectivity.
+        The temporal connectivity object to plot. Epoched connectivity is
+        averaged over epochs before plotting.
     %(viz_info)s
     %(viz_picks)s
     %(viz_selection_line)s
