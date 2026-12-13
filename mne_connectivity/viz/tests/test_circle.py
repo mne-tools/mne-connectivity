@@ -191,13 +191,15 @@ def test_plot_circle_connectivity():
     _, ax = plot_circle_connectivity(con, node_aliases={0: "x"}, show=False)
     assert [text.get_text() for text in ax.texts] == ["x", "b", "c"]
 
-    # textcolor can give one color per node, and the title then contrasts facecolor
+    # node_textcolors gives one color per node name; other text keeps textcolor
     colors = ["red", "green", "blue"]
-    _, ax = plot_circle_connectivity(con, textcolor=colors, title="t", show=False)
+    _, ax = plot_circle_connectivity(
+        con, node_textcolors=colors, textcolor="yellow", title="t", show=False
+    )
     assert [to_hex(text.get_color()) for text in ax.texts] == list(map(to_hex, colors))
-    assert to_hex(ax.title.get_color()) == "#ffffff"
+    assert to_hex(ax.title.get_color()) == to_hex("yellow")
     with pytest.raises(ValueError, match="one color per node"):
-        plot_circle_connectivity(con, textcolor=["red"], show=False)
+        plot_circle_connectivity(con, node_textcolors=["red"], show=False)
 
     # only bivariate Connectivity objects are accepted as data
     with pytest.raises(TypeError, match="must be an instance of Connectivity"):

@@ -10,7 +10,7 @@ import copy
 import matplotlib
 import mne
 import numpy as np
-from matplotlib.colors import ListedColormap, is_color_like, to_rgb
+from matplotlib.colors import ListedColormap, to_rgb
 from mne.utils import _validate_type
 from mne.utils.check import _check_option
 from mne.viz.circle import _plot_connectivity_circle
@@ -46,6 +46,7 @@ def plot_circle_connectivity(
     node_colors=None,
     facecolor="black",
     textcolor="white",
+    node_textcolors=None,
     node_edgecolor="black",
     linewidth=1.5,
     colormap=None,
@@ -109,13 +110,13 @@ def plot_circle_connectivity(
         used, e.g., RGBA tuples, named colors.
     facecolor : str
         Color to use for background. See :mod:`matplotlib.colors`.
-    textcolor : color | list of color
-        Color to use for text. See :mod:`matplotlib.colors`. Can also be one color
-        per node for the node names, in the order of ``con.names``; the title and
-        colorbar labels are then white or black, to contrast with ``facecolor``.
+    textcolor : str
+        Color to use for text. See :mod:`matplotlib.colors`.
+    node_textcolors : list of color | None
+        Colors to use for the node names, one per node in the order of ``con.names``.
+        If ``None`` (default), ``textcolor`` is used.
 
-        .. versionchanged:: 1.0
-           Can be one color per node.
+        .. versionadded:: 1.0
     node_edgecolor : str
         Color to use for lines around nodes. See :mod:`matplotlib.colors`.
     linewidth : float
@@ -221,23 +222,18 @@ def plot_circle_connectivity(
             "`exclude`, and the bad channels in `info`."
         )
 
-    dark_background = np.mean(to_rgb(facecolor)) < 0.5
-    node_textcolors = None
-    if not is_color_like(textcolor):
-        node_textcolors = list(textcolor)
-        if len(node_textcolors) != len(con.names):
-            raise ValueError(
-                "`textcolor` must be a single color or one color per node "
-                f"({len(con.names)}), got {len(node_textcolors)} colors."
-            )
-        textcolor = "white" if dark_background else "black"
+    if node_textcolors is not None and len(node_textcolors) != len(con.names):
+        raise ValueError(
+            f"`node_textcolors` must give one color per node ({len(con.names)}), "
+            f"got {len(node_textcolors)}."
+        )
 
     # choose the colormap and limits from the connections that are drawn
     values = data[np.isfinite(data)]
     if n_lines is not None and values.size > n_lines:  # only the strongest are drawn
         values = values[np.abs(values) >= np.sort(np.abs(values))[-n_lines]]
     vmin, vmax = _setup_vmin_vmax(values, vmin, vmax)
-    if dark_background and "berlin" in matplotlib.colormaps:
+    if np.mean(to_rgb(facecolor)) < 0.5 and "berlin" in matplotlib.colormaps:
         pos_neg_cmap = "berlin"
     else:
         pos_neg_cmap = "RdBu_r"
