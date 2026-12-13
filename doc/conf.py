@@ -185,6 +185,13 @@ numpydoc_xref_aliases = {
     "ICA": "mne.preprocessing.ICA",
     # MNE-Connectivity
     "Connectivity": "mne_connectivity.Connectivity",
+    "EpochConnectivity": "mne_connectivity.EpochConnectivity",
+    "SpectralConnectivity": "mne_connectivity.SpectralConnectivity",
+    "EpochSpectralConnectivity": "mne_connectivity.EpochSpectralConnectivity",
+    "TemporalConnectivity": "mne_connectivity.TemporalConnectivity",
+    "EpochTemporalConnectivity": "mne_connectivity.EpochTemporalConnectivity",
+    "SpectroTemporalConnectivity": "mne_connectivity.SpectroTemporalConnectivity",
+    "EpochSpectroTemporalConnectivity": "mne_connectivity.EpochSpectroTemporalConnectivity",
 }
 numpydoc_validate = True
 numpydoc_validation_checks = {"all"} | set(error_ignores)
