@@ -38,7 +38,9 @@ def _handle_data_and_indices(con, ch_info):
             # Ragged multivariate indices can be stored as lists of arrays, but they
             # need to be arrays themselves so that connections can be picked
             indices = tuple(_ragged_to_array(idcs) for idcs in indices)
-        duplicate_cons_mask = np.full(len(indices[0]), False, dtype=bool)
+        is_symmetric, duplicate_cons_mask = _check_explicit_symmetry(
+            data, indices, is_multivar
+        )
 
         return data, indices, is_multivar, is_symmetric, duplicate_cons_mask
 
@@ -104,6 +106,43 @@ def _handle_data_and_indices(con, ch_info):
     _check_if_nan(data)
 
     return data, indices, is_multivar, is_symmetric, duplicate_cons_mask
+
+
+def _check_explicit_symmetry(data, indices, is_multivar):
+    """Check whether connectivity data with explicit indices is symmetric.
+
+    The data is symmetric if at least one connection is present in both directions,
+    and both directions of every such connection have the same values. If so, the
+    direction that comes second in the indices is marked as a duplicate.
+    Self-connections are not considered. For multivariate connectivity, the nodes are
+    the sets of channels.
+    """
+
+    def node(idx):
+        if not is_multivar:
+            return int(idx)
+        if isinstance(idx, np.ma.MaskedArray):
+            idx = idx.compressed()  # never use the padding value as a channel
+        return tuple(np.asarray(idx).tolist())
+
+    cons = [(node(seed), node(target)) for seed, target in zip(*indices)]
+    first_position = dict()
+    for con_idx, con in enumerate(cons):
+        first_position.setdefault(con, con_idx)
+    pairs = [
+        (con_idx, first_position[(target, seed)])
+        for con_idx, (seed, target) in enumerate(cons)
+        if seed != target and (target, seed) in first_position
+    ]
+
+    duplicate_cons_mask = np.full(len(cons), False, dtype=bool)
+    if len(pairs) == 0:  # symmetry cannot be checked
+        return False, duplicate_cons_mask
+    this, reverse = np.array(pairs).T
+    if not np.allclose(data[this], data[reverse], equal_nan=True):
+        return False, duplicate_cons_mask
+    duplicate_cons_mask[np.maximum(this, reverse)] = True
+    return True, duplicate_cons_mask
 
 
 def _ragged_to_array(indices):
