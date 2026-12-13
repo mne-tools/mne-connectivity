@@ -591,7 +591,7 @@ def wsmi(
     wts = _get_weights_matrix(n_unique_symbols)
 
     # --- 4. wSMI/SMI Computation ---
-    method_name = "wSMI" if weighted else "SMI"
+    method_name = "wsmi" if weighted else "smi"
     logger.info(f"""Computing {method_name} for {n_unique_symbols} unique symbols...""")
     result = _wsmi_jitted(sym, count, wts, weighted)
     # Result is (n_channels, n_channels, n_epochs)
@@ -625,16 +625,17 @@ def wsmi(
         names=ch_names,
         method=method_name,
         indices=indices,
-        n_epochs_used=n_epochs,
         n_nodes=n_nodes,
-        events=events,
-        event_id=event_id,
         metadata=metadata,
     )
     if average:
-        result_connectivity = Connectivity(data=np.mean(con, axis=0), **con_kwargs)
+        result_connectivity = Connectivity(
+            data=np.mean(con, axis=0), n_epochs_used=n_epochs, **con_kwargs
+        )
     else:
-        result_connectivity = EpochConnectivity(data=con, **con_kwargs)
+        result_connectivity = EpochConnectivity(
+            data=con, events=events, event_id=event_id, **con_kwargs
+        )
 
     logger.info(f"{method_name} computation finished.")
 

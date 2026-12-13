@@ -516,7 +516,7 @@ def test_plot_line_connectivity_interactive():
     _fake_click(fig, line_ax, (line.get_xdata()[1], line.get_ydata()[1]), xform="data")
     (text,) = line_ax.texts
     assert (text.get_text(), text.get_alpha()) == ("ch1 ~ ch0", 1.0)
-    _fake_click(fig, line_ax, (line_ax.get_xlim()[0], line_ax.get_ylim()[1]), "data")
+    _fake_click(fig, line_ax, (0.01, 0.99))
     assert text.get_alpha() == 0.0
 
 
@@ -735,6 +735,14 @@ def test_plot_connectivity_channel_types(kind, info):
     axes = [fig.axes[0] for fig in figs]
     assert len(figs) == len(axes) == len(types) - 1
     assert [ax.get_title().split(" | ")[0] for ax in axes] == types[1:]
+
+    # bad channels that are not in the connectivity data are ignored
+    info_extra = mne.create_info(
+        info["ch_names"] + ["x"], 100.0, ["eeg", "eeg", "grad", "grad", "eeg"]
+    )
+    info_extra["bads"] = ["e1", "x"]
+    figs = plot_func(con, info=info_extra, show=False)
+    assert [fig.axes[0].get_title().split(" | ")[0] for fig in figs] == types[1:]
 
 
 @pytest.mark.parametrize("kind", list(PLOTTERS))

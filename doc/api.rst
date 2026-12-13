@@ -26,10 +26,12 @@ Most-used classes
    TemporalConnectivity
    SpectralConnectivity
    SpectroTemporalConnectivity
+   VARConnectivity
    EpochConnectivity
    EpochTemporalConnectivity
    EpochSpectralConnectivity
    EpochSpectroTemporalConnectivity
+   EpochVARConnectivity
 
 Connectivity functions
 ======================
@@ -50,6 +52,7 @@ on numpy array inputs.
    spectral_connectivity_epochs
    spectral_connectivity_time
    wsmi
+   learn_graph
 
 Decoding classes
 ================
@@ -103,7 +106,7 @@ Visualization functions
 
    plot_connectivity
    plot_sensors_connectivity
-   plot_connectivity_circle
+   plot_circle_connectivity
    plot_spectral_connectivity
    plot_temporal_connectivity
    plot_spectrotemporal_connectivity

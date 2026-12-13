@@ -5,15 +5,19 @@
 # License: Simplified BSD
 
 
-import matplotlib.pyplot as plt
+import matplotlib as mpl
 import numpy as np
 import pytest
+from matplotlib.figure import Figure
+from matplotlib.patches import PathPatch
+from matplotlib.projections.polar import PolarAxes
 from mne.viz import circular_layout
 
-from mne_connectivity.viz import plot_connectivity_circle
+from mne_connectivity import Connectivity
+from mne_connectivity.viz import plot_circle_connectivity
 
 
-def test_plot_connectivity_circle():
+def test_plot_circle_connectivity():
     """Test plotting connectivity circle."""
     node_order = [
         "frontalpole-lh",
@@ -160,14 +164,44 @@ def test_plot_connectivity_circle():
     node_angles = circular_layout(
         label_names, node_order, start_pos=90, group_boundaries=group_boundaries
     )
-    con = np.random.RandomState(0).randn(68, 68)
-    plot_connectivity_circle(
-        con,
-        label_names,
-        n_lines=300,
-        node_angles=node_angles,
-        title="test",
+    dense = np.random.default_rng(0).standard_normal((68, 68))
+    con = Connectivity(
+        (dense + dense.T).ravel(), n_nodes=68, names=label_names, indices="all"
     )
+    plot_circle_connectivity(con, n_lines=300, node_angles=node_angles, title="test")
+
+    # the plot_circle method of connectivity containers returns the figure and axes
+    con = Connectivity(
+        data=np.array([0.25, 0.5, 0.75]),
+        n_nodes=3,
+        names=["a", "b", "c"],
+        indices="lower",
+        method="coh",
+    )
+    fig, ax = con.plot_circle(show=False)
+    assert isinstance(fig, Figure)
+    assert isinstance(ax, PolarAxes)
+
+    # picks keeps the connections involving any of the picked channels
+    _, ax = plot_circle_connectivity(con, picks=["a"], show=False)
+    assert len(_line_colors(ax)) == 2  # a~b and a~c
+
+    # node names come from con.names, or from node_aliases
+    _, ax = plot_circle_connectivity(con, node_aliases={0: "x"}, show=False)
+    assert [text.get_text() for text in ax.texts] == ["x", "b", "c"]
+
+    # only bivariate Connectivity objects are accepted as data
+    with pytest.raises(TypeError, match="must be an instance of Connectivity"):
+        plot_circle_connectivity(np.zeros((3, 3)))
+    multivar = Connectivity(
+        np.array([0.5]),
+        n_nodes=4,
+        names=["a", "b", "c", "d"],
+        indices=(np.array([[0, 1]]), np.array([[2, 3]])),
+        method="cacoh",
+    )
+    with pytest.raises(ValueError, match="Multivariate connectivity is not supported"):
+        plot_circle_connectivity(multivar)
 
     pytest.raises(
         ValueError, circular_layout, label_names, node_order, group_boundaries=[-1]
@@ -175,4 +209,79 @@ def test_plot_connectivity_circle():
     pytest.raises(
         ValueError, circular_layout, label_names, node_order, group_boundaries=[20, 0]
     )
-    plt.close("all")
+
+
+def _line_colors(ax):
+    """Get the colors of the connection lines, in drawing order."""
+    return np.array([p.get_edgecolor() for p in ax.patches if isinstance(p, PathPatch)])
+
+
+def test_plot_circle_connectivity_colormap():
+    """Test automatic colormap and color limits of the circle plot."""
+    names = ["a", "b", "c"]
+
+    def lower(values):
+        return Connectivity(np.array(values), n_nodes=3, names=names, indices="lower")
+
+    # lines are drawn in order of increasing absolute value: 0.25, 0.5, -1
+    con = lower([-1, 0.5, 0.25])
+
+    # mixed signs: diverging colormap with limits symmetric around zero, with a dark
+    # center on the default black background...
+    _, ax = plot_circle_connectivity(con, show=False)
+    cmap = mpl.colormaps["berlin" if "berlin" in mpl.colormaps else "RdBu_r"]
+    want = cmap(np.array([0.625, 0.75, 0.0]))  # (value + 1) / 2
+    np.testing.assert_allclose(_line_colors(ax), want)
+
+    # ...and a light center on a light background
+    _, ax = plot_circle_connectivity(con, facecolor="white", show=False)
+    want = mpl.colormaps["RdBu_r"](np.array([0.625, 0.75, 0.0]))
+    np.testing.assert_allclose(_line_colors(ax), want)
+
+    # symmetric limits also apply to a user-specified colormap...
+    _, ax = plot_circle_connectivity(con, colormap="viridis", show=False)
+    want = mpl.colormaps["viridis"](np.array([0.625, 0.75, 0.0]))
+    np.testing.assert_allclose(_line_colors(ax), want)
+
+    # ...but not when the user gives the limits
+    _, ax = plot_circle_connectivity(con, vmin=-1, vmax=0.5, show=False)
+    want = cmap(np.array([1.25 / 1.5, 1.0, 0.0]))  # (value + 1) / 1.5
+    np.testing.assert_allclose(_line_colors(ax), want)
+
+    # self-connections and the duplicate half of symmetric data are not plotted, so
+    # they do not set the limits
+    dense = np.array([[5.0, -1, 0.5], [-1, 5.0, 0.25], [0.5, 0.25, 5.0]])
+    with_diag = Connectivity(dense.ravel(), n_nodes=3, names=names, indices="all")
+    _, ax = plot_circle_connectivity(with_diag, show=False)
+    np.testing.assert_allclose(_line_colors(ax), cmap(np.array([0.625, 0.75, 0.0])))
+
+    # only the n_lines strongest connections are drawn, so weak values of the other
+    # sign that are not drawn do not make the data count as two-sided
+    weak_neg = lower([0.5, 0.25, -0.1])
+    _, ax_auto = plot_circle_connectivity(weak_neg, n_lines=2, show=False)
+    _, ax_hot = plot_circle_connectivity(
+        weak_neg, n_lines=2, colormap="hot", show=False
+    )
+    np.testing.assert_array_equal(_line_colors(ax_auto), _line_colors(ax_hot))
+
+    # one-signed data keeps the previous default colormap and limits
+    pos = lower([1, 0.5, 0.25])
+    _, ax_auto = plot_circle_connectivity(pos, show=False)
+    _, ax_hot = plot_circle_connectivity(pos, colormap="hot", show=False)
+    np.testing.assert_array_equal(_line_colors(ax_auto), _line_colors(ax_hot))
+
+    # ...unless the requested limits span zero
+    _, ax = plot_circle_connectivity(pos, vmin=-1, vmax=1, show=False)
+    want = cmap(np.array([0.625, 0.75, 1.0]))  # (value + 1) / 2
+    np.testing.assert_allclose(_line_colors(ax), want)
+
+    # the same applies to explicit indices
+    explicit = Connectivity(
+        np.array([-1, 0.5, 0.25]),
+        n_nodes=3,
+        names=names,
+        indices=([1, 2, 2], [0, 0, 1]),
+    )
+    _, ax = plot_circle_connectivity(explicit, show=False)
+    want = cmap(np.array([0.625, 0.75, 0.0]))
+    np.testing.assert_allclose(_line_colors(ax), want)

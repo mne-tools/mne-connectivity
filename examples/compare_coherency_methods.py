@@ -98,7 +98,7 @@ data_delay = make_signals_in_freq_bands(
     freq_band=(10, 12),  # 10-12 Hz interaction
     duration=2.0,
     connection_delay=0.02,  # seconds; non-zero time-lag
-    rng_seed=42,
+    rng=42,
 )
 
 data_no_delay = make_signals_in_freq_bands(
@@ -107,7 +107,7 @@ data_no_delay = make_signals_in_freq_bands(
     freq_band=(23, 25),  # 23-25 Hz interaction
     duration=2.0,
     connection_delay=0.0,  # seconds; zero time-lag
-    rng_seed=44,
+    rng=44,
 )
 
 # Combine data into a single object
@@ -196,8 +196,8 @@ def plot_connectivity_circle():
 
 # Get complex connectivity values at frequency bands
 freqs = cacoh.freqs
-cacoh_10_12 = np.mean(cacoh.get_data()[0, freqs.index(10) : freqs.index(12) + 1])
-cacoh_23_25 = np.mean(cacoh.get_data()[0, freqs.index(23) : freqs.index(25) + 1])
+cacoh_10_12 = cacoh.combine_freqs(method="mean", fmin=10, fmax=12).get_data()[0]
+cacoh_23_25 = cacoh.combine_freqs(method="mean", fmin=23, fmax=25).get_data()[0]
 
 # Plot complex connectivity values
 fig, axis = plot_connectivity_circle()
@@ -353,7 +353,7 @@ data_10_12 = make_signals_in_freq_bands(
     freq_band=(10, 12),  # 10-12 Hz interaction
     duration=2.0,
     connection_delay=0.01,  # seconds
-    rng_seed=40,
+    rng=40,
 )
 
 data_23_25 = make_signals_in_freq_bands(
@@ -362,7 +362,7 @@ data_23_25 = make_signals_in_freq_bands(
     freq_band=(23, 25),  # 23-25 Hz interaction
     duration=2.0,
     connection_delay=0.01,  # seconds
-    rng_seed=42,
+    rng=42,
 )
 
 # Combine data into a single array
@@ -375,8 +375,8 @@ data = data_10_12.add_channels([data_23_25])
 
 # Get complex connectivity values at frequency bands
 freqs = cacoh.freqs
-cacoh_10_12 = np.mean(cacoh.get_data()[0, freqs.index(10) : freqs.index(12) + 1])
-cacoh_23_25 = np.mean(cacoh.get_data()[0, freqs.index(23) : freqs.index(25) + 1])
+cacoh_10_12 = cacoh.combine_freqs(method="mean", fmin=10, fmax=12).get_data()[0]
+cacoh_23_25 = cacoh.combine_freqs(method="mean", fmin=23, fmax=25).get_data()[0]
 
 # Plot complex connectivity values
 fig, axis = plot_connectivity_circle()

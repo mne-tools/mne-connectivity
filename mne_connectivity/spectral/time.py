@@ -99,8 +99,8 @@ def spectral_connectivity_time(
         ``data.freqs`` is used and this parameter is ignored.
     method : str | list of str
         Connectivity measure(s) to compute. These can be ``['coh', 'cohy', 'imcoh',
-        'cacoh', 'mic', 'mim', 'plv', 'ciplv', 'pli', 'wpli', 'gc', 'gc_tr']``. These
-        are:
+        'cacoh', 'mic', 'mim', 'plv', 'ciplv', 'pli', 'dpli', 'wpli', 'gc', 'gc_tr']``.
+        These are:
 
         * %(coh)s
         * %(cohy)s
@@ -111,6 +111,7 @@ def spectral_connectivity_time(
         * %(plv)s
         * %(ciplv)s
         * %(pli)s
+        * %(dpli)s
         * %(wpli)s
         * %(gc)s
         * %(gc_tr)s
@@ -326,6 +327,11 @@ def spectral_connectivity_time(
         'pli' : Phase Lag Index (PLI) :footcite:`StamEtAl2007` given by::
 
             PLI = |E[sign(Im(Sxy))]|
+
+        'dpli' : Directed Phase Lag Index (DPLI) :footcite:`StamEtAl2012` given by
+        (where H is the Heaviside function)::
+
+            DPLI = E[H(Im(Sxy))]
 
         'wpli' : Weighted Phase Lag Index (WPLI) :footcite:`VinckEtAl2011` given by::
 
@@ -626,8 +632,8 @@ def spectral_connectivity_time(
             "At least one value in n_cycles corresponds to a wavelet longer than the "
             "signal. Use less cycles, higher frequencies, or longer epochs."
         )
-    # check for Nyquist
-    if np.any(freqs > sfreq / 2):
+    # check for Nyquist (already checked for TFR input)
+    if not spectrum_computed and np.any(freqs > sfreq / 2):
         raise ValueError(
             f"Frequencies {freqs[freqs > sfreq / 2]} Hz are larger than Nyquist = "
             f"{sfreq / 2:.2f} Hz"
@@ -781,8 +787,6 @@ def spectral_connectivity_time(
             "indices": indices,
             "method": m,
             "spec_method": mode,
-            "events": events,
-            "event_id": event_id,
             "metadata": metadata,
             "rank": rank,
             "n_lags": gc_n_lags if m in _gc_methods else None,
@@ -791,10 +795,12 @@ def spectral_connectivity_time(
             store_params.update(components=np.arange(n_components) + 1)
         if average:
             store_params["data"] = np.mean(store_params["data"], axis=0)
+            store_params["n_epochs_used"] = n_epochs
             if conn_patterns[m] is not None:
                 store_params["patterns"] = np.mean(store_params["patterns"], axis=1)
             out.append(SpectralConnectivity(**store_params))
         else:
+            store_params.update(events=events, event_id=event_id)
             out.append(EpochSpectralConnectivity(**store_params))
 
     logger.info("[Connectivity computation done]")
@@ -1357,6 +1363,24 @@ def _wpli(s_xy):
     return wpli
 
 
+def _dpli(s_xy):
+    """Compute directed phase-lag index given the cross power spectral density.
+
+    Parameters
+    ----------
+    s_xy : array, shape (n_freqs, n_times)
+        The cross PSD between channel 'x' and channel 'y' across frequency and time
+        points.
+
+    Returns
+    -------
+    dpli : array, shape (n_freqs, n_times)
+        The estimated dPLI.
+    """
+    dpli = np.heaviside(s_xy.imag.mean(axis=-1, keepdims=True), 0.5)
+    return dpli
+
+
 def _coh(s_xx, s_yy, s_xy):
     """Compute coherence given the cross spectral density and PSD.
 
@@ -1441,6 +1465,7 @@ _CON_METHOD_MAP_BIVARIATE_TIME = {
     "ciplv": _ciplv,
     "pli": _pli,
     "wpli": _wpli,
+    "dpli": _dpli,
     "coh": _coh,
     "cohy": _cohy,
     "imcoh": _imcoh,

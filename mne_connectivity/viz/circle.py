@@ -5,13 +5,37 @@
 #
 # License: Simplified BSD
 
+import matplotlib
+import mne
+import numpy as np
+from matplotlib.colors import to_rgb
+from mne.utils import _validate_type
+from mne.utils.check import _check_option
 from mne.viz.circle import _plot_connectivity_circle
 
+from ..utils import fill_doc
+from .helpers import (
+    _check_data_is_real,
+    _check_info,
+    _get_node_names_and_indices,
+    _handle_data_and_indices,
+    _handle_picks,
+    _setup_cmap,
+    _setup_vmin_vmax,
+)
 
-def plot_connectivity_circle(
+
+# TODO VERSION when matplotlib >= 3.10 is the minimum, always use "berlin" on dark
+# backgrounds: drop the "RdBu_r" fallback below and its mention in the docstring
+@fill_doc
+def plot_circle_connectivity(
     con,
-    node_names,
-    indices=None,
+    *,
+    info=None,
+    picks=None,
+    selection="both",
+    exclude="bads",
+    node_aliases=None,
     n_lines=None,
     node_angles=None,
     node_width=None,
@@ -21,7 +45,7 @@ def plot_connectivity_circle(
     textcolor="white",
     node_edgecolor="black",
     linewidth=1.5,
-    colormap="hot",
+    colormap=None,
     vmin=None,
     vmax=None,
     colorbar=True,
@@ -41,20 +65,34 @@ def plot_connectivity_circle(
 
     Parameters
     ----------
-    con : array | Connectivity
-        Connectivity scores. Can be a square matrix, or a 1D array. If a 1D array is
-        provided, ``indices`` has to be used to define the connection indices.
-    node_names : list of str
-        Node names. The order corresponds to the order in ``con``.
-    indices : tuple of array_like | None
-        Two arrays with indices of connections for which the connections strengths are
-        defined in ``con``. Only needed if ``con`` is a 1D array.
+    con : ~mne_connectivity.Connectivity
+        The connectivity data to plot. Multivariate connectivity is not supported.
+
+        .. versionchanged:: 1.0
+           Arrays are no longer supported, so the ``indices`` parameter was removed.
+    %(viz_info_circle)s
+
+        .. versionadded:: 1.0
+    %(viz_picks)s
+
+        .. versionadded:: 1.0
+    %(viz_selection)s
+
+        .. versionadded:: 1.0
+    %(viz_exclude)s
+
+        .. versionadded:: 1.0
+    %(viz_node_aliases)s
+
+        .. versionadded:: 1.0
+           Replaces the ``node_names`` parameter.
     n_lines : int | None
         If not ``None``, only the ``n_lines`` strongest connections
         (``strength=abs(con)``) are drawn.
-    node_angles : array, shape (n_node_names,) | None
-        Array with node positions in degrees. If ``None``, the nodes are equally spaced
-        on the circle. See :func:`mne.viz.circular_layout`.
+    node_angles : array, shape (n_nodes,) | None
+        Array with node positions in degrees, in the order of ``con.names``. If
+        ``None``, the nodes are equally spaced on the circle. See
+        :func:`mne.viz.circular_layout`.
     node_width : float | None
         Width of each node in degrees. If ``None``, the minimum angle between any two
         nodes is used as the width.
@@ -73,12 +111,24 @@ def plot_connectivity_circle(
         Color to use for lines around nodes. See :mod:`matplotlib.colors`.
     linewidth : float
         Line width to use for connections.
-    colormap : str | instance of matplotlib.colors.LinearSegmentedColormap
-        Colormap to use for coloring the connections.
+    colormap : str | instance of matplotlib.colors.Colormap | None
+        Colormap to use for coloring the connections. If ``None`` (default), a
+        diverging colormap is used when the drawn connections have both positive and
+        negative values, or when ``vmin`` and ``vmax`` span zero: ``"berlin"`` on a
+        dark ``facecolor`` (``"RdBu_r"`` with matplotlib < 3.10) and ``"RdBu_r"`` on a
+        light one. Otherwise, ``"hot"`` is used.
+
+        .. versionchanged:: 1.0
+           The default changed from ``"hot"`` to ``None``.
     vmin : float | None
         Minimum value for colormap. If ``None``, it is determined automatically.
     vmax : float | None
         Maximum value for colormap. If ``None``, it is determined automatically.
+        If both ``vmin`` and ``vmax`` are ``None`` and the drawn connections have
+        both positive and negative values, the limits are symmetric around zero.
+
+        .. versionchanged:: 1.0
+           Automatic limits for data with both signs are symmetric around zero.
     colorbar : bool
         Display a colorbar or not.
     title : str
@@ -124,14 +174,56 @@ def plot_connectivity_circle(
 
     If ``facecolor`` is not set via :func:`matplotlib.pyplot.savefig`, the figure
     labels, title, and legend may be cut off in the output figure.
-    """
-    from mne_connectivity.base import BaseConnectivity
 
-    if isinstance(con, BaseConnectivity):
-        con = con.get_data()
+    .. versionchanged:: 1.0
+       Renamed from ``plot_connectivity_circle``.
+    """
+    from mne_connectivity import Connectivity
+
+    _validate_type(con, Connectivity, "`con`", "Connectivity")
+    _check_data_is_real(con.get_data("raveled"))
+    _check_option("selection", selection, ["both", "seeds", "targets"])
+    _validate_type(info, (mne.Info, None), "`info`", "mne.Info or None")
+    info = _check_info(info, con.names)
+    # keep only the channels in con, in the same order, so that indices match
+    info = mne.pick_info(
+        info, mne.pick_channels(info["ch_names"], con.names, ordered=True)
+    )
+
+    # get the connections to show: without trivial self-connections, the duplicate
+    # half of symmetric data, connections of bad channels, and unpicked connections
+    data, indices, is_multivar, _, duplicate_cons_mask = _handle_data_and_indices(
+        con, info
+    )
+    if is_multivar:
+        raise ValueError("Multivariate connectivity is not supported.")
+    node_names, _ = _get_node_names_and_indices(con.names, node_aliases, indices, False)
+    keep = ~duplicate_cons_mask
+    picked = np.zeros(len(data), dtype=bool)
+    picked[_handle_picks(picks, exclude, info, indices, False, selection)] = True
+    keep &= picked
+    data, indices = data[keep], (indices[0][keep], indices[1][keep])
+    if data.size == 0:
+        raise ValueError(
+            "There are no connections to plot. Check `picks`, `selection`, and "
+            "`exclude`, and the bad channels in `info`."
+        )
+
+    # choose the colormap and limits from the connections that are drawn
+    values = data[np.isfinite(data)]
+    if n_lines is not None and values.size > n_lines:  # only the strongest are drawn
+        values = values[np.abs(values) >= np.sort(np.abs(values))[-n_lines]]
+    vmin, vmax = _setup_vmin_vmax(values, vmin, vmax)
+    if np.mean(to_rgb(facecolor)) < 0.5 and "berlin" in matplotlib.colormaps:
+        pos_neg_cmap = "berlin"
+    else:
+        pos_neg_cmap = "RdBu_r"
+    colormap = _setup_cmap(
+        colormap, vmin, vmax, pos_cmap="hot", neg_cmap="hot", pos_neg_cmap=pos_neg_cmap
+    )
 
     return _plot_connectivity_circle(
-        con=con,
+        con=data,
         node_names=node_names,
         indices=indices,
         n_lines=n_lines,

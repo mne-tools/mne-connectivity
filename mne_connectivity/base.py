@@ -1,4 +1,4 @@
-import re
+from collections.abc import Callable
 from copy import copy, deepcopy
 
 import numpy as np
@@ -7,14 +7,17 @@ import xarray as xr
 from mne.utils import (
     _check_combine,
     _check_event_id,
+    _check_fname,
     _check_option,
     _ensure_events,
     _on_missing,
+    _soft_import,
     _validate_type,
-    check_random_state,
+    check_fname,
     copy_function_doc_to_method_doc,
     object_size,
     sizeof_fmt,
+    verbose,
     warn,
 )
 
@@ -25,15 +28,11 @@ from mne_connectivity.utils import (
     _prepare_xarray_mne_data_structures,
     fill_doc,
 )
-from mne_connectivity.viz import plot_connectivity_circle
+from mne_connectivity.viz import plot_circle_connectivity
 
 
 class SpectralMixin:
-    """Mixin class for spectral connectivities.
-
-    Note: In mne-connectivity, we associate the word "spectral" with time-frequency.
-    Reference to eigenvalue structure is not captured in this mixin.
-    """
+    """Mixin class for spectral connectivity."""
 
     @property
     def freqs(self):
@@ -44,16 +43,96 @@ class SpectralMixin:
         """
         return self.xarray.coords.get("freqs").values.tolist()
 
+    @fill_doc
+    def combine_freqs(self, method="mean", fmin=None, fmax=None):
+        """Aggregate connectivity data over frequencies.
+
+        Parameters
+        ----------
+        %(combine_method_freqs)s
+        %(combine_fmin_fmax)s
+
+        Returns
+        -------
+        %(combine_out_freqs)s
+
+        Notes
+        -----
+        %(combine_median_note)s
+        """
+        data, fmin, fmax, cls_kwargs = _combine(
+            self, method=method, vmin=fmin, vmax=fmax, combine_dim="freqs"
+        )
+
+        cls_kwargs["fmin"], cls_kwargs["fmax"] = fmin, fmax
+        match type(self).__name__:
+            case "SpectralConnectivity":
+                con_cls = Connectivity
+            case "SpectroTemporalConnectivity":
+                con_cls = TemporalConnectivity
+                cls_kwargs["times"] = self.times
+            case "EpochSpectralConnectivity":
+                con_cls = EpochConnectivity
+            case "EpochSpectroTemporalConnectivity":
+                con_cls = EpochTemporalConnectivity
+                cls_kwargs["times"] = self.times
+
+        return con_cls(data=data, metadata=self.metadata, **cls_kwargs)
+
 
 class TimeMixin:
+    """Mixin class for temporal connectivity."""
+
     @property
     def times(self):
         """The time points of the connectivity data."""
         return self.xarray.coords.get("times").values.tolist()
 
+    @fill_doc
+    def combine_times(self, method="mean", tmin=None, tmax=None):
+        """Aggregate connectivity data over times.
+
+        Parameters
+        ----------
+        %(combine_method_times)s
+        %(combine_tmin_tmax)s
+
+        Returns
+        -------
+        %(combine_out_times)s
+
+        Notes
+        -----
+        %(combine_median_note)s
+        """
+        data, tmin, tmax, cls_kwargs = _combine(
+            self, method=method, vmin=tmin, vmax=tmax, combine_dim="times"
+        )
+
+        cls_kwargs["tmin"], cls_kwargs["tmax"] = tmin, tmax
+        match type(self).__name__:
+            case "TemporalConnectivity":
+                con_cls = Connectivity
+            case "SpectroTemporalConnectivity":
+                con_cls = SpectralConnectivity
+                cls_kwargs["freqs"] = self.freqs
+            case "EpochTemporalConnectivity":
+                con_cls = EpochConnectivity
+            case "EpochSpectroTemporalConnectivity":
+                con_cls = EpochSpectralConnectivity
+                cls_kwargs["freqs"] = self.freqs
+
+        return con_cls(data=data, metadata=self.metadata, **cls_kwargs)
+
 
 class EpochMixin:
-    def _init_epochs(self, events, event_id, on_missing="warn") -> None:
+    """Mixin class for per-epoch connectivity."""
+
+    is_epoched = True
+
+    def __init__(self, *, events, event_id, **kwargs):
+        super().__init__(**kwargs)
+
         # Epochs should have the events array that informs user of
         # sample points at which each Epoch was taken from.
         # An empty list occurs when NetCDF stores empty arrays.
@@ -63,39 +142,55 @@ class EpochMixin:
             events = np.empty((0, 3))
 
         event_id = _check_event_id(event_id, events)
-        self.event_id = event_id
-        self.events = events
 
         # see BaseEpochs init in MNE-Python
         if events is not None:
-            for key, val in self.event_id.items():
+            for key, val in event_id.items():
                 if val not in events[:, 2]:
                     msg = f"No matching events found for {key} (event id {val})"
-                    _on_missing(on_missing, msg)
+                    _on_missing("warn", msg)
 
             # ensure metadata matches original events size
             self.selection = np.arange(len(events))
-            self.events = events
-            del events
 
-            values = list(self.event_id.values())
-            selected = np.where(np.isin(self.events[:, 2], values))[0]
+            values = list(event_id.values())
+            selected = np.where(np.isin(events[:, 2], values))[0]
 
-            self.events = self.events[selected]
+            events = events[selected]
+
+        self._obj.attrs["events"] = events
+        self._obj.attrs["event_id"] = event_id
+
+    @property
+    def n_epochs(self):
+        """The number of epochs the connectivity data varies over."""
+        return self._data.shape[0]
+
+    @property
+    def events(self):
+        """The events array, for those event types found in ``event_id``."""
+        return self.xarray.attrs["events"]
+
+    @property
+    def event_id(self):
+        """Mapping from condition descriptions (strings) to integer event codes."""
+        return self.xarray.attrs["event_id"]
 
     def append(self, epoch_conn):
-        """Append another connectivity structure.
+        """Append another epoched connectivity structure, in place.
 
         Parameters
         ----------
-        epoch_conn : instance of Connectivity
-            The epoched Connectivity class to append.
+        epoch_conn : instance of EpochConnectivity or EpochTemporalConnectivity or EpochSpectralConnectivity or EpochSpectroTemporalConnectivity
+            The connectivity container to append. Must be of the same type as the
+            current container instance.
 
         Returns
         -------
-        self : instance of Connectivity
-            The altered epoched Connectivity class.
-        """
+        self : instance of EpochConnectivity or EpochTemporalConnectivity or EpochSpectralConnectivity or EpochSpectroTemporalConnectivity
+            The altered connectivity container with the new epochs appended. The
+            instance type matches that of the current container instance.
+        """  # noqa: E501
         if not isinstance(self, type(epoch_conn)):
             raise ValueError(
                 f"The type of the epoch connectivity to append is {type(epoch_conn)}, "
@@ -130,67 +225,91 @@ class EpochMixin:
             warn("Epoch Connectivity object to append was empty.")
         event_id.update(epoch_conn.event_id)
         events = np.concatenate((events, evs), axis=0)
-        metadata = pd.concat([epoch_conn.metadata, metadata])
+        metadata = pd.concat([metadata, epoch_conn.metadata])
 
         # now combine the xarray data, altered events and event ID
         self._obj = xr.concat([self.xarray, epoch_conn.xarray], dim="epochs")
-        self.events = events
-        self.event_id = event_id
+        self._obj.attrs["events"] = events
+        self._obj.attrs["event_id"] = event_id
+        self.metadata = metadata
         return self
 
-    def combine(self, combine="mean"):
-        """Combine connectivity data over epochs.
+    @fill_doc
+    def combine_epochs(self, method="mean"):
+        """Aggregate connectivity data over epochs.
 
         Parameters
         ----------
-        combine : ``'mean'`` | ``'median'`` | callable
-            How to combine correlation estimates across epochs. Default is ``'mean'``.
-            If callable, it must accept one positional input. For example::
-
-                combine = lambda data: np.median(data, axis=0)
+        %(combine_method_epochs)s
 
         Returns
         -------
-        conn : instance of Connectivity
-            The combined connectivity data structure. Instance type reflects that of the
-            input instance, without the epoch dimension.
-        """  # noqa: E501
-        from .io import _xarray_to_conn
+        %(combine_out_epochs)s
 
-        if not self.is_epoched:
-            raise RuntimeError(
-                "Combine only works over Epoched connectivity. It does not work with "
-                f"{self}"
-            )
-
-        fun = _check_combine(combine, valid=("mean", "median"))
-
-        # get a copy of metadata into attrs as a dictionary
-        self = _prepare_xarray_mne_data_structures(self)
-
-        # apply function over the  array
-        new_xr = xr.apply_ufunc(
-            fun, self.xarray, input_core_dims=[["epochs"]], vectorize=True
+        Notes
+        -----
+        %(combine_median_note)s
+        """
+        data, _, _, cls_kwargs = _combine(
+            self, method=method, vmin=None, vmax=None, combine_dim="epochs"
         )
-        new_xr.attrs = self.xarray.attrs
+        cls_kwargs["n_epochs_used"] = self.n_epochs
+        del cls_kwargs["events"]
+        del cls_kwargs["event_id"]
 
-        # map class name to its actual class
-        conn_cls = {
-            "EpochConnectivity": Connectivity,
-            "EpochTemporalConnectivity": TemporalConnectivity,
-            "EpochSpectralConnectivity": SpectralConnectivity,
-            "EpochSpectroTemporalConnectivity": SpectroTemporalConnectivity,
-        }
-        cls_func = conn_cls[self.__class__.__name__]
+        match type(self).__name__:
+            case "EpochConnectivity":
+                con_cls = Connectivity
+            case "EpochTemporalConnectivity":
+                con_cls = TemporalConnectivity
+                cls_kwargs["times"] = self.times
+            case "EpochSpectralConnectivity":
+                con_cls = SpectralConnectivity
+                cls_kwargs["freqs"] = self.freqs
+            case "EpochSpectroTemporalConnectivity":
+                con_cls = SpectroTemporalConnectivity
+                cls_kwargs["freqs"] = self.freqs
+                cls_kwargs["times"] = self.times
+            case "EpochVARConnectivity":
+                con_cls = VARConnectivity
+                cls_kwargs["lags"] = self.lags
+                del cls_kwargs["indices"]  # Will be set internally
 
-        # convert new xarray to non-Epoch data structure
-        conn = _xarray_to_conn(new_xr, cls_func)
-        return conn
+        return con_cls(data=data, metadata=self.metadata, **cls_kwargs)
+
+
+class NonEpochMixin:
+    """Mixin class for non-epoched connectivity."""
+
+    is_epoched = False
+
+    @property
+    def n_epochs_used(self):
+        """Number of epochs used in computation of connectivity.
+
+        Can be ``None``, if no epochs were used.
+        """
+        return self.attrs["n_epochs_used"]
 
 
 class DynamicMixin:
+    """Mixin class for VAR models."""
+
+    def __init__(self, **kwargs):
+        if "indices" in kwargs:
+            raise ValueError(
+                "`indices` should not be provided for VAR models. These models are "
+                "expected to represent the interactions between all channels, making "
+                "`indices` implicitly 'all'."
+            )
+        if "components" in kwargs:
+            raise NotImplementedError(
+                "VAR models with multiple components are not currently supported."
+            )
+        super().__init__(indices="all", **kwargs)
+
     def _check_is_var(self):
-        if not re.match(r"(Time-varying\s+)?VAR\([1p]\)", self.method):
+        if self.method != "var":
             warn(
                 f"The connectivity data comes from a method ({self.method}) that is "
                 "not a recognised vector autoregressive (VAR) model. The output of "
@@ -198,33 +317,32 @@ class DynamicMixin:
                 UserWarning,
             )
 
-    def is_stable(self):
-        companion_mat = self.companion
-        return np.abs(np.linalg.eigvals(companion_mat)).max() < 1.0
+    @property
+    def lags(self):
+        """The lags of the VAR model."""
+        return self.xarray.coords.get("lags").values.tolist()
 
+    @property
+    def is_stable(self):
+        """Whether the VAR model is stable."""
+        return np.abs(self.eigvals).max() < 1.0
+
+    @property
     def eigvals(self):
+        """Eigenvalues of the companion matrix for the VAR model."""
         return np.linalg.eigvals(self.companion)
 
     @property
     def companion(self):
-        """Generate block companion matrix for a vector autoregressive (VAR) model.
-
-        Returns the data matrix if the VAR model order (i.e., the number of lags) is 1.
-        """
+        """Block companion matrix for the VAR model."""
         from .vector_ar.utils import _block_companion
 
         self._check_is_var()
 
-        if "components" in self.dims:
-            raise NotImplementedError(
-                "Companion matrix generation is not currently supported for VAR "
-                "models with multiple components."
-            )
-
-        lags = self.attrs.get("lags")
+        n_lags = len(self.coords["lags"])
         data = self.get_data("dense")
-        if lags == 1:
-            return data
+        if n_lags == 1:  # return the coefficients without singleton lags
+            return data[..., 0]
 
         if self.is_epoched:
             n_epochs = self.n_epochs
@@ -233,12 +351,44 @@ class DynamicMixin:
             data = data[np.newaxis, ...]
         arrs = []
         for idx in range(n_epochs):
-            blocks = _block_companion([data[idx, ..., jdx] for jdx in range(lags)])
+            blocks = _block_companion([data[idx, ..., jdx] for jdx in range(n_lags)])
             arrs.append(blocks)
         if not self.is_epoched:
             arrs = arrs[0]
 
         return np.asarray(arrs)
+
+    @property
+    def indices(self):
+        """Indices of connectivity data.
+
+        Returns
+        -------
+        indices : ``'all'``
+            VAR models represent the interactions between all channels.
+        """
+        return super().indices
+
+    def get_data(self, output="compact"):
+        """Get connectivity data as a numpy array.
+
+        Parameters
+        ----------
+        output : ``'compact'`` | ``'raveled'`` | ``'dense'``
+            How to format the output:
+
+            - ``'raveled'`` will represent each connectivity matrix as a
+              ``(..., n_connections, ...)`` array.
+            - ``'dense'`` will return each connectivity matrix as a ``(..., n_nodes,
+              n_nodes, ...)`` array.
+            - ``'compact'`` (default) is an alias for ``'dense'``.
+
+        Returns
+        -------
+        data : array
+            The output connectivity data.
+        """
+        return super().get_data(output=output)
 
     def predict(self, data):
         """Predict samples on data using the vector autoregressive (VAR) model.
@@ -283,12 +433,6 @@ class DynamicMixin:
         if data.ndim == 2 and self.is_epoched:
             raise ValueError("For a time-varying VAR model, `data` must be a 3D array.")
 
-        if "components" in self.dims:
-            raise NotImplementedError(
-                "Prediction is not currently supported from VAR models with multiple "
-                "components."
-            )
-
         n_var = self.n_epochs if self.is_epoched else 1
         if self.is_epoched and data.shape[0] != n_var:
             raise ValueError(
@@ -310,19 +454,19 @@ class DynamicMixin:
         # prepare VAR model
         n_epochs, _, n_times = data.shape
         var_model = self.get_data(output="dense")
-        lags = self.attrs.get("lags")
+        n_lags = len(self.coords["lags"])
 
         # reshape the coeffs for prediction (and add epochs dim if not present)
-        var_model = np.reshape(var_model, (n_var, self.n_nodes, self.n_nodes * lags))
+        var_model = np.reshape(var_model, (n_var, self.n_nodes, self.n_nodes * n_lags))
 
         # predict the data by applying forward model
         predicted_data = np.zeros(data.shape)
-        for lag_idx in range(1, lags + 1):
+        for lag_idx in range(1, n_lags + 1):
             for epo_idx in range(n_epochs):
                 var_idx = epo_idx if self.is_epoched else 0
-                bp = var_model[var_idx, :, (lag_idx - 1) :: lags]
-                predicted_data[epo_idx, :, lags:] += np.dot(
-                    bp, data[epo_idx, :, (lags - lag_idx) : (n_times - lag_idx)]
+                bp = var_model[var_idx, :, (lag_idx - 1) :: n_lags]
+                predicted_data[epo_idx, :, n_lags:] += np.dot(
+                    bp, data[epo_idx, :, (n_lags - lag_idx) : (n_times - lag_idx)]
                 )
         if data_ndim == 2:  # remove unwanted epochs dim
             predicted_data = predicted_data[0]
@@ -330,7 +474,7 @@ class DynamicMixin:
         return predicted_data
 
     @fill_doc
-    def simulate(self, n_samples, noise_func=None, random_state=None):
+    def simulate(self, n_samples, noise_func=None, rng=None):
         """Simulate data using the vector autoregressive (VAR) model.
 
         Parameters
@@ -341,7 +485,7 @@ class DynamicMixin:
             The function used to create the generating noise process. Each call to this
             function should return an array of shape ``(n_nodes,)``. If ``None``,
             Gaussian white noise with zero mean and unit variance is used.
-        %(random_state)s
+        %(rng_simulate)s
 
         Returns
         -------
@@ -355,51 +499,44 @@ class DynamicMixin:
         """
         self._check_is_var()
 
-        if "components" in self.dims:
-            raise NotImplementedError(
-                "Simulation is not currently supported from VAR models with multiple "
-                "components."
-            )
-
         var_model = self.get_data(output="dense")
         if self.is_epoched:
             var_model = var_model.mean(axis=0)
 
         # reshape the coeffs for simulation
         n_nodes = self.n_nodes
-        lags = self.attrs.get("lags")
-        var_model = np.reshape(var_model, (n_nodes, n_nodes * lags))
+        n_lags = len(self.coords["lags"])
+        var_model = np.reshape(var_model, (n_nodes, n_nodes * n_lags))
 
         # set noise function
         if noise_func is None:
-            rng = check_random_state(random_state)
+            rng = np.random.default_rng(rng)
 
             def noise_func():
                 return rng.normal(size=(1, n_nodes))
 
-        n = n_samples + 10 * lags
+        n = n_samples + 10 * n_lags
 
         # simulated data
         data = np.zeros((n, n_nodes))
         res = np.zeros((n, n_nodes))
 
-        for jdx in range(lags, n):
+        for jdx in range(n_lags, n):
             e = noise_func()
             res[jdx, :] = e
             data[jdx, :] = e
-            for idx in range(1, lags + 1):
-                data[jdx, :] += var_model[:, (idx - 1) :: lags].dot(data[jdx - idx, :])
+            for idx in range(1, n_lags + 1):
+                data[jdx, :] += var_model[:, (idx - 1) :: n_lags].dot(
+                    data[jdx - idx, :]
+                )
 
-        return data[10 * lags :, :].transpose()
+        return data[10 * n_lags :, :].transpose()
 
 
-@fill_doc
-class BaseConnectivity(EpochMixin):
+class BaseConnectivity:
     """Base class for connectivity data.
 
-    This class should not be instantiated directly, but should be used to do
-    type-checking. All connectivity classes will be returned from corresponding
-    connectivity computing functions.
+    This class should not be instantiated directly.
 
     Connectivity data is anything that represents "connections" between nodes as a
     ``(N, N)`` array. It can be symmetric, or asymmetric. If it is symmetric (or
@@ -407,47 +544,29 @@ class BaseConnectivity(EpochMixin):
     based on the existing (e.g., lower-triangular) elements), we can optimise memory
     demand for storage.
 
-    Parameters
-    ----------
-    %(data)s
-    %(names)s
-    %(indices)s
-    %(method)s
-    %(n_nodes)s
-    %(events)s
-    %(event_id)s
-    metadata : instance of pandas.DataFrame | None
-        The metadata data frame that would come from the :class:`mne.Epochs` class. See
-        :class:`mne.Epochs` docstring for details.
-    %(connectivity_kwargs)s
-
     Notes
     -----
     Connectivity data can be generally represented as a square matrix with values
-    intending the connectivity function value between two nodes. We store connectivity
-    data as a raveled ``(n_estimated_nodes, ...)`` array, where ``n_estimated_nodes``
-    can be ``n_nodes_in * n_nodes_out`` if a full connectivity structure is computed, or
-    a subset of the nodes (equal to the length of the indices passed in).
+    intending the connectivity function value between two nodes. The underlying data
+    structure is an ``xarray.DataArray``, with a similar API to ``xarray``.
+
+    We store connectivity data as a raveled ``(n_connections, ...)`` array, where
+    ``n_connections`` can be ``n_nodes * n_nodes`` if a full connectivity structure is
+    computed, or a subset of the nodes (equal to the length of the indices passed in).
 
     Since we store connectivity data as a raveled array, one can easily optimize the
     storage of "symmetric" connectivity data by storing only the lower-triangular (or
     upper-triangular) elements, and filling these in when the user requests the full
-    connectivity matrix. How to fill in the missing values is determined based on the
-    ``method`` parameter.
-
-    The underlying data structure is an :class:`xarray.DataArray`, with a similar API to
-    ``xarray``. We provide support for storing connectivity data in a subset of nodes.
-    Thus the underlying data structure instead of a ``(n_nodes_in, n_nodes_out)`` 2D
-    array would be a ``(n_nodes_in * n_nodes_out,)`` raveled 1D array. This allows us to
-    optimize storage also for "symmetric" connectivity.
+    connectivity matrix.
 
     Storage optimisation will not occur for multivariate connectivity, as computing
     connectivity in the same lower-/upper-triangular manner for "symmetric" methods does
     not transfer.
     """
 
-    # whether or not the connectivity occurs over epochs
-    is_epoched = False
+    # Expected to be properly defined in the child classes
+    is_epoched: bool
+    n_epochs_used: int | None
 
     def __init__(
         self,
@@ -456,8 +575,6 @@ class BaseConnectivity(EpochMixin):
         indices,
         method,
         n_nodes,
-        events=None,
-        event_id=None,
         metadata=None,
         **kwargs,
     ):
@@ -487,14 +604,7 @@ class BaseConnectivity(EpochMixin):
                 )
         self._check_data_consistency(data, indices=indices, n_nodes=n_nodes)
         self._prepare_xarray(
-            data,
-            names=names,
-            indices=indices,
-            n_nodes=n_nodes,
-            method=method,
-            events=events,
-            event_id=event_id,
-            **kwargs,
+            data, names=names, indices=indices, n_nodes=n_nodes, method=method, **kwargs
         )
 
     def __repr__(self) -> str:
@@ -502,60 +612,39 @@ class BaseConnectivity(EpochMixin):
         r += f"{self.method if self.method is not None else 'Unknown method'} | "
 
         dim_info = []
-        for dim in ("epochs", "connections", "components", "freqs", "times"):
+        for dim in ("epochs", "connections", "components", "freqs", "times", "lags"):
             if dim == "connections":
-                dim_info.append(f"{self.n_estimated_nodes} connections")
+                dim_info.append(f"{self.n_connections} connections")
             elif dim == "freqs" and dim in self.dims:
                 dim_info.append(f"{self.freqs[0]}-{self.freqs[-1]} Hz")
             elif dim == "times" and dim in self.dims:
                 dim_info.append(f"{self.times[0]}-{self.times[-1]} s")
-            elif dim in self.dims:  # epochs or components
+            elif dim in self.dims:  # epochs/components/lags
                 dim_info.append(f"{len(self.coords[dim])} {dim}")
         dim_info = ", ".join(dim_info) + " | "
         r += dim_info
 
-        if self.n_epochs_used is not None and not self.is_epoched:
+        if not self.is_epoched and self.n_epochs_used is not None:
             r += f"nave: {self.n_epochs_used} | "
 
         r += f"~{sizeof_fmt(self._size)}>"
 
         return r
 
-    def _get_num_connections(self, data):
-        """Compute the number of estimated nodes' connectivity."""
-        # account for epoch data structures
-        if self.is_epoched:
-            start_idx = 1
-        else:
-            start_idx = 0
-        self.n_estimated_nodes = data.shape[start_idx]
-
-    def _prepare_xarray(
-        self, data, names, indices, n_nodes, method, events, event_id, **kwargs
-    ):
+    def _prepare_xarray(self, data, names, indices, n_nodes, method, **kwargs):
         """Prepare xarray data structure."""
-        # generate events and event_id that originate from Epochs class
-        # which stores the windows of Raw that were used to generate
-        # the corresponding connectivity data
-        self._init_epochs(events, event_id, on_missing="warn")
-
         # set node names
         if names is None:
             names = list(map(str, range(n_nodes)))
 
-        # the names of each first few dimensions of
-        # the data depending if data is epoched or not
+        # the dimensions and their coordinates
+        dims = ["connections"]
         if self.is_epoched:
-            dims = ["epochs", "node_in -> node_out"]
-        else:
-            dims = ["node_in -> node_out"]
-
-        # the coordinates of each dimension
-        n_estimated_list = list(map(str, range(self.n_estimated_nodes)))
+            dims = ["epochs"] + dims
         coords = dict()
         if self.is_epoched:
-            coords["epochs"] = list(map(str, range(data.shape[0])))
-        coords["node_in -> node_out"] = n_estimated_list
+            coords["epochs"] = list(range(data.shape[0]))
+        coords["connections"] = list(range(self.n_connections))
         if "components" in kwargs:
             coords["components"] = kwargs.pop("components")
             dims.append("components")
@@ -563,11 +652,11 @@ class BaseConnectivity(EpochMixin):
             coords["freqs"] = kwargs.pop("freqs")
             dims.append("freqs")
         if "times" in kwargs:
-            times = kwargs.pop("times")
-            if times is None:
-                times = list(range(data.shape[-1]))
-            coords["times"] = list(times)
+            coords["times"] = kwargs.pop("times")
             dims.append("times")
+        if "lags" in kwargs:
+            coords["lags"] = kwargs.pop("lags")
+            dims.append("lags")
 
         # convert all numpy arrays to lists
         for key, val in kwargs.items():
@@ -589,8 +678,6 @@ class BaseConnectivity(EpochMixin):
         kwargs["method"] = method
         kwargs["indices"] = indices
         kwargs["n_nodes"] = n_nodes
-        kwargs["events"] = self.events
-        # kwargs['event_id'] = self.event_id
 
         # create xarray object
         xarray_obj = xr.DataArray(data=data, coords=coords, dims=dims, attrs=kwargs)
@@ -616,8 +703,8 @@ class BaseConnectivity(EpochMixin):
                     "shape."
                 )
 
-        # get the number of estimated nodes
-        self._get_num_connections(data)
+        # get the number of connections
+        self.n_connections = data.shape[1] if self.is_epoched else data.shape[0]
 
         if isinstance(indices, tuple):
             # check that the indices passed in are of the same length
@@ -627,47 +714,36 @@ class BaseConnectivity(EpochMixin):
                     f"are right now {len(indices[0])} and {len(indices[1])}."
                 )
             # indices length should match the data length
-            if len(indices[0]) != self.n_estimated_nodes:
+            if len(indices[0]) != self.n_connections:
                 raise ValueError(
                     f"The number of indices, {len(indices[0])} should match the "
-                    f"raveled data length passed in of {self.n_estimated_nodes}."
+                    f"raveled data length passed in of {self.n_connections}."
                 )
 
         elif indices in ["lower", "upper"]:
             expected_len = n_nodes * (n_nodes - 1) // 2
-            if self.n_estimated_nodes != expected_len:
+            if self.n_connections != expected_len:
                 raise ValueError(
                     "If `indices` is 'lower' or 'upper', then connectivity data should "
                     "be the lower- or upper-triangular part of the connectivity "
                     f"matrix, respectively. Expected {expected_len} connections from "
-                    f"the {n_nodes} nodes, but got {self.n_estimated_nodes} "
+                    f"the {n_nodes} nodes, but got {self.n_connections} "
                     "connections."
                 )
 
         else:  # indices = "all"
             expected_len = n_nodes**2
-            if self.n_estimated_nodes != expected_len:
+            if self.n_connections != expected_len:
                 raise ValueError(
                     "If `indices` is 'all', then connectivity data should be the full "
                     f"connectivity matrix. Expected {expected_len} connections from "
-                    f"the {n_nodes} nodes, but got {self.n_estimated_nodes} "
+                    f"the {n_nodes} nodes, but got {self.n_connections} "
                     "connections."
                 )
 
     def copy(self):
+        """Return a deep copy of the connectivity container."""
         return deepcopy(self)
-
-    def get_epoch_annotations(self):
-        pass
-
-    @property
-    def n_epochs(self):
-        """The number of epochs the connectivity data varies over."""
-        if self.is_epoched:
-            n_epochs = self._data.shape[0]
-        else:
-            n_epochs = None
-        return n_epochs
 
     @property
     def _data(self):
@@ -736,15 +812,6 @@ class BaseConnectivity(EpochMixin):
         return self._obj
 
     @property
-    def n_epochs_used(self):
-        """Number of epochs used in computation of connectivity.
-
-        Can be ``None``, if there was no epochs used. This is equivalent to the number
-        of epochs, if there is no combining of epochs.
-        """
-        return self.attrs.get("n_epochs_used")
-
-    @property
     def _size(self):
         """Estimate the object size."""
         size = 0
@@ -764,9 +831,9 @@ class BaseConnectivity(EpochMixin):
             How to format the output:
 
             - ``'raveled'`` will represent each connectivity matrix as a
-              ``(..., n_nodes_in * n_nodes_out, ...)`` array.
-            - ``'dense'`` will return each connectivity matrix as a ``(..., n_nodes_in,
-              n_nodes_out, ...)`` array.
+              ``(..., n_connections, ...)`` array.
+            - ``'dense'`` will return each connectivity matrix as a ``(..., n_nodes,
+              n_nodes, ...)`` array.
             - ``'compact'`` (default) will return ``'raveled'`` if ``indices`` is
               a tuple of arrays, or ``'dense'`` if ``indices`` is ``'all'``,
               ``'lower'``, or ``'upper'``.
@@ -927,30 +994,33 @@ class BaseConnectivity(EpochMixin):
         # rename the new names
         self._obj.attrs["node_names"] = names
 
-    @copy_function_doc_to_method_doc(plot_connectivity_circle)
+    @copy_function_doc_to_method_doc(plot_circle_connectivity)
     def plot_circle(self, **kwargs):
-        plot_connectivity_circle(
-            self.get_data(), node_names=self.names, indices=self.indices, **kwargs
-        )
+        return plot_circle_connectivity(self, **kwargs)
 
-    # def plot_matrix(self):
-    #     pass
-
-    # def plot_3d(self):
-    #     pass
-
-    def save(self, fname):
-        """Save connectivity data to disk.
-
-        Can later be loaded using the function
-        :func:`~mne_connectivity.read_connectivity`.
+    @verbose
+    @fill_doc
+    def save(self, fname, *, overwrite=False, verbose=None):
+        """Save connectivity data to disk (in HDF5 format).
 
         Parameters
         ----------
         fname : str | pathlib.Path
-            The filepath to save the data. Data is saved as netCDF files (``.nc``
-            extension).
+            The filepath to save the data. Data is saved as HDF5 files (the ``.h5`` or
+            ``.hdf5`` extensions).
+        overwrite : bool
+            Whether to overwrite the file, if it exists (default False).
+        %(verbose)s
+
+        See Also
+        --------
+        mne_connectivity.read_connectivity
         """
+        _soft_import("h5netcdf", "saving connectivity containers")
+        check_fname(fname, "connectivity", (".h5", ".hdf5"))
+        fname = _check_fname(
+            fname, overwrite=overwrite, must_exist=False, name=fname, verbose=verbose
+        )
         method = self.method
         indices = self.indices
         n_nodes = self.n_nodes
@@ -975,34 +1045,68 @@ class BaseConnectivity(EpochMixin):
             if val is None:
                 self.attrs[key] = "n/a"
 
-        # save as a netCDF file
-        # note this requires the netcdf4 python library
-        # and h5netcdf library.
-        # The engine specified requires the ability to save
-        # complex data types, which was not natively supported
-        # in xarray. Therefore, h5netcdf is the only engine
-        # to support that feature at this moment.
+        # save as an HDF5 file
         self.xarray.to_netcdf(
             fname, mode="w", format="NETCDF4", engine="h5netcdf", invalid_netcdf=True
-        )
+        )  # The engine specified requires the ability to save complex data types
 
         # re-set old attributes
         self.xarray.attrs = old_attrs
 
 
 @fill_doc
-class SpectralConnectivity(BaseConnectivity, SpectralMixin):
-    """Spectral connectivity class.
+class Connectivity(BaseConnectivity, NonEpochMixin):
+    """Connectivity class without additional dimensions.
 
-    This class stores connectivity data that varies over frequencies. The underlying
-    data is an array of shape ``(n_connections, [n_components,] n_freqs)``, or
-    ``(n_nodes, n_nodes, [n_components,] n_freqs)``. ``n_components`` is an optional
-    dimension for multivariate methods where each connection has multiple components of
-    connectivity.
+    The underlying data is an array of shape
+    ``%(data_shape_Connectivity)s``.%(optional_components_dim)s
 
     Parameters
     ----------
-    %(data)s
+    %(data_Connectivity)s
+    %(n_nodes)s
+    %(names)s
+    %(indices)s
+    %(method)s
+    %(n_epochs_used)s
+    %(connectivity_kwargs)s
+
+    See Also
+    --------
+    mne_connectivity.wsmi
+    """
+
+    def __init__(
+        self,
+        data,
+        n_nodes,
+        names=None,
+        indices="all",
+        method=None,
+        n_epochs_used=None,
+        **kwargs,
+    ):
+        super().__init__(
+            data=data,
+            names=names,
+            method=method,
+            n_nodes=n_nodes,
+            indices=indices,
+            n_epochs_used=n_epochs_used,
+            **kwargs,
+        )
+
+
+@fill_doc
+class SpectralConnectivity(BaseConnectivity, SpectralMixin, NonEpochMixin):
+    """Connectivity class with frequency dimension.
+
+    The underlying data is an array of shape
+    ``%(data_shape_SpectralConnectivity)s``.%(optional_components_dim)s
+
+    Parameters
+    ----------
+    %(data_SpectralConnectivity)s
     %(freqs)s
     %(n_nodes)s
     %(names)s
@@ -1019,8 +1123,6 @@ class SpectralConnectivity(BaseConnectivity, SpectralMixin):
     mne_connectivity.spectral_connectivity_time
     """
 
-    expected_n_dim = 2
-
     def __init__(
         self,
         data,
@@ -1034,7 +1136,7 @@ class SpectralConnectivity(BaseConnectivity, SpectralMixin):
         **kwargs,
     ):
         super().__init__(
-            data,
+            data=data,
             names=names,
             method=method,
             indices=indices,
@@ -1047,19 +1149,15 @@ class SpectralConnectivity(BaseConnectivity, SpectralMixin):
 
 
 @fill_doc
-class TemporalConnectivity(BaseConnectivity, TimeMixin, DynamicMixin):
-    """Temporal connectivity class.
+class TemporalConnectivity(BaseConnectivity, TimeMixin, NonEpochMixin):
+    """Connectivity class with time dimension.
 
-    This is an array of shape ``(n_connections, [n_components,] n_times)``, or
-    ``(n_nodes, n_nodes, [n_components,] n_times)``. This describes how connectivity
-    varies over time. It describes sample-by-sample time-varying connectivity (usually
-    on the order of milliseconds). Here time (t=0) is the same for all connectivity
-    measures. ``n_components`` is an optional dimension for multivariate methods where
-    each connection has multiple components of connectivity.
+    The underlying data is an array of shape
+    ``%(data_shape_TemporalConnectivity)s``.%(optional_components_dim)s
 
     Parameters
     ----------
-    %(data)s
+    %(data_TemporalConnectivity)s
     %(times)s
     %(n_nodes)s
     %(names)s
@@ -1067,17 +1165,7 @@ class TemporalConnectivity(BaseConnectivity, TimeMixin, DynamicMixin):
     %(method)s
     %(n_epochs_used)s
     %(connectivity_kwargs)s
-
-    Notes
-    -----
-    :class:`mne_connectivity.EpochConnectivity` is a similar connectivity class to this
-    one. However, that describes one connectivity snapshot for each epoch. These epochs
-    might be chunks of time that have different meaning for time ``t=0``. Epochs can
-    mean separate trials, where the beginning of the trial implies t=0. These epochs may
-    also be discontiguous.
     """
-
-    expected_n_dim = 2
 
     def __init__(
         self,
@@ -1091,7 +1179,7 @@ class TemporalConnectivity(BaseConnectivity, TimeMixin, DynamicMixin):
         **kwargs,
     ):
         super().__init__(
-            data,
+            data=data,
             names=names,
             method=method,
             n_nodes=n_nodes,
@@ -1103,21 +1191,17 @@ class TemporalConnectivity(BaseConnectivity, TimeMixin, DynamicMixin):
 
 
 @fill_doc
-class SpectroTemporalConnectivity(BaseConnectivity, SpectralMixin, TimeMixin):
-    """Spectrotemporal connectivity class.
+class SpectroTemporalConnectivity(
+    BaseConnectivity, SpectralMixin, TimeMixin, NonEpochMixin
+):
+    """Connectivity class with frequency and time dimensions.
 
-    This class stores connectivity data that varies over both frequency and time. The
-    temporal part describes sample-by-sample time-varying connectivity (usually on the
-    order of milliseconds). Note the difference relative to epochs.
-
-    The underlying data is an array of shape ``(n_connections, [n_components,] n_freqs,
-    n_times)``, or ``(n_nodes, n_nodes, [n_components,] n_freqs, n_times)``.
-    ``n_components`` is an optional dimension for multivariate methods where each
-    connection has multiple components of connectivity.
+    The underlying data is an array of shape
+    ``%(data_shape_SpectroTemporalConnectivity)s``.%(optional_components_dim)s
 
     Parameters
     ----------
-    %(data)s
+    %(data_SpectroTemporalConnectivity)s
     %(freqs)s
     %(times)s
     %(n_nodes)s
@@ -1148,7 +1232,7 @@ class SpectroTemporalConnectivity(BaseConnectivity, SpectralMixin, TimeMixin):
         **kwargs,
     ):
         super().__init__(
-            data,
+            data=data,
             names=names,
             method=method,
             indices=indices,
@@ -1162,33 +1246,117 @@ class SpectroTemporalConnectivity(BaseConnectivity, SpectralMixin, TimeMixin):
 
 
 @fill_doc
-class EpochSpectralConnectivity(SpectralConnectivity):
-    """Spectral connectivity class over epochs.
+class VARConnectivity(DynamicMixin, BaseConnectivity, NonEpochMixin):
+    """Connectivity class for vector autoregressive models (VAR).
 
-    This is an array of shape ``(n_epochs, n_connections, [n_components,] n_freqs)``, or
-    ``(n_epochs, n_nodes, n_nodes, [n_components,] n_freqs)``. This describes how
-    connectivity varies over frequencies for different epochs. ``n_components`` is an
-    optional dimension for multivariate methods where each connection has multiple
-    components of connectivity.
+    The underlying data is an array of shape ``%(data_shape_VARConnectivity)s``.
 
     Parameters
     ----------
-    %(data)s
+    %(data_VARConnectivity)s
+    %(lags)s
+    %(n_nodes)s
+    %(names)s
+    %(method)s
+    %(n_epochs_used)s
+    %(connectivity_kwargs)s
+
+    See Also
+    --------
+    mne_connectivity.vector_auto_regression
+    """
+
+    def __init__(
+        self,
+        data,
+        lags,
+        n_nodes,
+        names=None,
+        method=None,
+        n_epochs_used=None,
+        **kwargs,
+    ):
+        super().__init__(
+            data=data,
+            lags=lags,
+            names=names,
+            method=method,
+            n_nodes=n_nodes,
+            n_epochs_used=n_epochs_used,
+            **kwargs,
+        )
+
+
+@fill_doc
+class EpochConnectivity(EpochMixin, BaseConnectivity):
+    """Connectivity class with epoch dimension.
+
+    This underlying data is an array of shape
+    ``%(data_shape_EpochConnectivity)s``.%(optional_components_dim)s
+
+    Parameters
+    ----------
+    %(data_EpochConnectivity)s
+    %(n_nodes)s
+    %(names)s
+    %(indices)s
+    %(method)s
+    %(events)s
+    %(event_id)s
+    %(connectivity_kwargs)s
+
+    See Also
+    --------
+    mne_connectivity.wsmi
+    """
+
+    def __init__(
+        self,
+        data,
+        n_nodes,
+        names=None,
+        indices="all",
+        method=None,
+        events=None,
+        event_id=None,
+        **kwargs,
+    ):
+        super().__init__(
+            data=data,
+            names=names,
+            method=method,
+            n_nodes=n_nodes,
+            indices=indices,
+            events=events,
+            event_id=event_id,
+            **kwargs,
+        )
+
+
+@fill_doc
+class EpochSpectralConnectivity(EpochMixin, BaseConnectivity, SpectralMixin):
+    """Connectivity class with epoch and frequency dimensions.
+
+    The underlying data is an array of shape
+    ``%(data_shape_EpochSpectralConnectivity)s``.%(optional_components_dim)s
+
+    Parameters
+    ----------
+    %(data_EpochSpectralConnectivity)s
     %(freqs)s
     %(n_nodes)s
     %(names)s
     %(indices)s
     %(method)s
     %(spec_method)s
+    %(events)s
+    %(event_id)s
     %(connectivity_kwargs)s
 
     See Also
     --------
     mne_connectivity.spectral_connectivity_time
     """
-
-    # whether or not the connectivity occurs over epochs
-    is_epoched = True
 
     def __init__(
         self,
@@ -1199,38 +1367,41 @@ class EpochSpectralConnectivity(SpectralConnectivity):
         indices="all",
         method=None,
         spec_method=None,
+        events=None,
+        event_id=None,
         **kwargs,
     ):
         super().__init__(
-            data,
+            data=data,
             freqs=freqs,
             names=names,
             indices=indices,
             n_nodes=n_nodes,
             method=method,
             spec_method=spec_method,
+            events=events,
+            event_id=event_id,
             **kwargs,
         )
 
 
 @fill_doc
-class EpochTemporalConnectivity(TemporalConnectivity):
-    """Temporal connectivity class over epochs.
+class EpochTemporalConnectivity(EpochMixin, BaseConnectivity, TimeMixin):
+    """Connectivity class with epoch and time dimensions.
 
-    This is an array of shape ``(n_epochs, n_connections, [n_components,] n_times)``, or
-    ``(n_epochs, n_nodes, n_nodes, [n_components,] n_times)``. This describes how
-    connectivity varies over time for different epochs. ``n_components`` is an optional
-    dimension for multivariate methods where each connection has multiple components of
-    connectivity.
+    The underlying data is an array of shape
+    ``%(data_shape_EpochTemporalConnectivity)s``.%(optional_components_dim)s
 
     Parameters
     ----------
-    %(data)s
+    %(data_EpochTemporalConnectivity)s
     %(times)s
     %(n_nodes)s
     %(names)s
     %(indices)s
     %(method)s
+    %(events)s
+    %(event_id)s
     %(connectivity_kwargs)s
 
     See Also
@@ -1239,36 +1410,43 @@ class EpochTemporalConnectivity(TemporalConnectivity):
     mne_connectivity.vector_auto_regression
     """
 
-    # whether or not the connectivity occurs over epochs
-    is_epoched = True
-
     def __init__(
-        self, data, times, n_nodes, names=None, indices="all", method=None, **kwargs
+        self,
+        data,
+        times,
+        n_nodes,
+        names=None,
+        indices="all",
+        method=None,
+        events=None,
+        event_id=None,
+        **kwargs,
     ):
         super().__init__(
-            data,
+            data=data,
             times=times,
             names=names,
             indices=indices,
             n_nodes=n_nodes,
             method=method,
+            events=events,
+            event_id=event_id,
             **kwargs,
         )
 
 
 @fill_doc
-class EpochSpectroTemporalConnectivity(SpectroTemporalConnectivity):
-    """Spectrotemporal connectivity class over epochs.
+class EpochSpectroTemporalConnectivity(
+    EpochMixin, BaseConnectivity, SpectralMixin, TimeMixin
+):
+    """Connectivity class with epoch, frequency, and time dimensions.
 
-    This is an array of shape ``(n_epochs, n_connections, [n_components,] n_freqs,
-    n_times)``, or ``(n_epochs, n_nodes, n_nodes, [n_components,] n_freqs, n_times)``.
-    This describes how connectivity varies over frequencies and time for different
-    epochs. ``n_components`` is an optional dimension for multivariate methods where
-    each connection has multiple components of connectivity.
+    The underlying data is an array of shape
+    ``%(data_shape_EpochSpectroTemporalConnectivity)s``.%(optional_components_dim)s
 
     Parameters
     ----------
-    %(data)s
+    %(data_EpochSpectroTemporalConnectivity)s
     %(freqs)s
     %(times)s
     %(n_nodes)s
@@ -1276,11 +1454,10 @@ class EpochSpectroTemporalConnectivity(SpectroTemporalConnectivity):
     %(indices)s
     %(method)s
     %(spec_method)s
+    %(events)s
+    %(event_id)s
     %(connectivity_kwargs)s
     """
-
-    # whether or not the connectivity occurs over epochs
-    is_epoched = True
 
     def __init__(
         self,
@@ -1292,10 +1469,12 @@ class EpochSpectroTemporalConnectivity(SpectroTemporalConnectivity):
         indices="all",
         method=None,
         spec_method=None,
+        events=None,
+        event_id=None,
         **kwargs,
     ):
         super().__init__(
-            data,
+            data=data,
             names=names,
             freqs=freqs,
             times=times,
@@ -1303,27 +1482,27 @@ class EpochSpectroTemporalConnectivity(SpectroTemporalConnectivity):
             n_nodes=n_nodes,
             method=method,
             spec_method=spec_method,
+            events=events,
+            event_id=event_id,
             **kwargs,
         )
 
 
 @fill_doc
-class Connectivity(BaseConnectivity, DynamicMixin):
-    """Connectivity class without frequency or time component.
+class EpochVARConnectivity(EpochMixin, DynamicMixin, BaseConnectivity):
+    """Connectivity class for vector autoregressive models (VAR) with epoch dimension.
 
-    This is an array of shape ``(n_connections[, n_components])``, or ``(n_nodes,
-    n_nodes[, n_components])``. This describes a connectivity matrix/graph that does not
-    vary over time, frequency, or epochs. ``n_components`` is an optional dimension for
-    multivariate methods where each connection has multiple components of connectivity.
+    The underlying data is an array of shape ``%(data_shape_EpochVARConnectivity)s``.
 
     Parameters
     ----------
-    %(data)s
+    %(data_EpochVARConnectivity)s
+    %(lags)s
     %(n_nodes)s
     %(names)s
-    %(indices)s
     %(method)s
-    %(n_epochs_used)s
+    %(events)s
+    %(event_id)s
     %(connectivity_kwargs)s
 
     See Also
@@ -1334,67 +1513,68 @@ class Connectivity(BaseConnectivity, DynamicMixin):
     def __init__(
         self,
         data,
+        lags,
         n_nodes,
         names=None,
-        indices="all",
         method=None,
-        n_epochs_used=None,
+        events=None,
+        event_id=None,
         **kwargs,
     ):
         super().__init__(
-            data,
+            data=data,
+            lags=lags,
             names=names,
             method=method,
             n_nodes=n_nodes,
-            indices=indices,
-            n_epochs_used=n_epochs_used,
+            events=events,
+            event_id=event_id,
             **kwargs,
         )
 
 
-@fill_doc
-class EpochConnectivity(Connectivity):
-    """Epoch connectivity class.
-
-    This is an array of shape ``(n_epochs, n_connections[, n_components])``, or
-    ``(n_epochs, n_nodes, n_nodes[, n_components])``. This describes how connectivity
-    varies for different epochs. ``n_components`` is an optional dimension for
-    multivariate methods where each connection has multiple components of connectivity.
-
-    Parameters
-    ----------
-    %(data)s
-    %(n_nodes)s
-    %(names)s
-    %(indices)s
-    %(method)s
-    %(n_epochs_used)s
-    %(connectivity_kwargs)s
-
-    See Also
-    --------
-    mne_connectivity.vector_auto_regression
-    """
-
-    # whether or not the connectivity occurs over epochs
-    is_epoched = True
-
-    def __init__(
-        self,
-        data,
-        n_nodes,
-        names=None,
-        indices="all",
-        method=None,
-        n_epochs_used=None,
-        **kwargs,
-    ):
-        super().__init__(
-            data,
-            names=names,
-            method=method,
-            n_nodes=n_nodes,
-            indices=indices,
-            n_epochs_used=n_epochs_used,
-            **kwargs,
+def _combine(
+    con: BaseConnectivity,
+    method: str | Callable,
+    vmin: float | None,
+    vmax: float | None,
+    combine_dim: str,
+) -> np.ndarray:
+    expected_shape = tuple(
+        n for n, dim in zip(con.shape, con.dims) if dim != combine_dim
+    )
+    dim_axis = con.dims.index(combine_dim)
+    func = _check_combine(method, valid=("mean", "median"), axis=dim_axis)
+    dim_vals = np.array(con.coords[combine_dim])
+    vmin = -np.inf if vmin is None else vmin
+    vmax = np.inf if vmax is None else vmax
+    dim_indices = np.argwhere((dim_vals >= vmin) & (dim_vals <= vmax))[..., 0]
+    if dim_indices.size == 0:
+        raise ValueError(
+            f"No values found in the {combine_dim} dimension between {vmin} and {vmax}."
         )
+
+    if con.method in ["cohy", "imcoh", "cacoh", "mic"] and not np.allclose(
+        con.xarray.data, np.abs(con.xarray.data)
+    ):
+        warn(
+            "To ensure the interpretability of the connectivity data, consider taking "
+            f"the absolute value of the connectivity data for the '{con.method}' "
+            f"method before combining along the {combine_dim} dimension."
+        )
+
+    data = func(np.take(con.xarray.data, dim_indices, axis=dim_axis))
+    vmin, vmax = dim_vals[dim_indices][[0, -1]]
+
+    if data.shape != expected_shape:
+        raise RuntimeError(
+            f"`combine_{combine_dim}` got a method that resulted in data of shape "
+            f"{data.shape}, expected {expected_shape}."
+        )
+
+    cls_kwargs = copy(con.attrs)
+    cls_kwargs["names"] = cls_kwargs.pop("node_names")
+    if "components" in con.dims:
+        cls_kwargs["components"] = con.coords["components"].values.tolist()
+
+    return data, vmin, vmax, cls_kwargs

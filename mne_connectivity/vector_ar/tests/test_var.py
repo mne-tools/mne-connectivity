@@ -9,7 +9,7 @@ from numpy.testing import (
     assert_array_less,
 )
 
-from mne_connectivity import Connectivity, select_order, vector_auto_regression
+from mne_connectivity import VARConnectivity, select_order, vector_auto_regression
 
 warning_str = dict(
     sm_depr="ignore:Using or importing*.:DeprecationWarning",  # noqa
@@ -18,7 +18,7 @@ warning_str = dict(
 
 def bivariate_var_data():
     """Bivariate dataset for VAR estimation."""
-    rng = np.random.RandomState(12345)
+    rng = np.random.default_rng(0)
     e = rng.standard_normal((252, 2))
     y = np.zeros_like(e)
     y[:2] = e[:2]
@@ -27,12 +27,7 @@ def bivariate_var_data():
     return y
 
 
-def create_noisy_data(
-    add_noise,
-    sigma=1e-4,
-    m=100,
-    random_state=12345,
-):
+def create_noisy_data(add_noise, sigma=1e-4, m=100, rng=0):
     """Create noisy test data.
 
     Generate a 2x2 linear system, and perturb
@@ -46,14 +41,8 @@ def create_noisy_data(
         noise standard deviation.
     m : int
         The number of samples.
-    return_A : bool
-        Whether to return the A matrix
-    random_state : None | int | instance of ~numpy.random.RandomState
-        If ``random_state`` is an :class:`int`, it will be used as a seed for
-        :class:`~numpy.random.RandomState`. If ``None``, the seed will be
-        obtained from the operating system (see
-        :class:`~numpy.random.RandomState` for details). Default is
-        ``None``.
+    rng : None | int | instance of ~numpy.random.Generator
+        Seed passed to :func:`numpy.random.default_rng`.
 
     Returns
     -------
@@ -62,10 +51,9 @@ def create_noisy_data(
     sample_eigs : array
         The true eigenvalues of the system.
     sample_A : array
-        (Optional) if ``return_A`` is True, then returns the
-        true linear system matrix.
+        The true linear system matrix.
     """
-    rng = np.random.RandomState(random_state)
+    rng = np.random.default_rng(rng)
 
     mu = 0.0
     noise = rng.normal(mu, sigma, m)  # gaussian noise
@@ -102,7 +90,7 @@ def test_regression_against_statsmodels(lags, trend):
     """Test regression against any statsmodels changes in VAR model."""
     from statsmodels.tsa.vector_ar.var_model import VAR
 
-    sample_data, _, sample_A = create_noisy_data(add_noise=False, random_state=12345)
+    sample_data, _, sample_A = create_noisy_data(add_noise=False)
     block_size = sample_data.shape[0]
 
     # statsmodels feeds in (n_samples, n_channels)
@@ -128,13 +116,13 @@ def test_regression_against_statsmodels(lags, trend):
                 model.get_data().squeeze()[..., idx],
                 sm_A.squeeze()[:, idx * block_size : (idx + 1) * block_size],
             )
-
+    assert_array_almost_equal(model.eigvals, np.linalg.eigvals(model.companion))
     if lags == 3:
-        if np.max(np.abs(np.linalg.eigvals(model.companion))) < 1.0:
+        if np.max(np.abs(model.eigvals)) < 1.0:
             # the regressed model should be stable for sufficient lags
-            assert model.is_stable()
+            assert model.is_stable
         else:
-            assert not model.is_stable()
+            assert not model.is_stable
 
 
 @pytest.mark.filterwarnings(warning_str["sm_depr"])
@@ -174,7 +162,7 @@ def test_regression():
     model = vector_auto_regression(sample_data, lags=1)
 
     # test the recovered model
-    expected_A = np.array([[0.57733211, 0.57736152], [-0.57735815, 1.15471885]])
+    expected_A = np.array([[0.57736345, 0.57734573], [-0.57734088, 1.15468710]])
     assert_array_almost_equal(model.get_data(output="dense").squeeze(), expected_A)
 
     assert_array_almost_equal(
@@ -201,8 +189,8 @@ def test_var_debiased():
     )
 
     # manually solve things using pseudoinverse
-    eigvals = model.eigvals()
-    eigvals_fb = model_fb.eigvals()
+    eigvals = model.eigvals
+    eigvals_fb = model_fb.eigvals
 
     assert np.linalg.norm(eigvals - sample_eigs) > np.linalg.norm(
         eigvals_fb - sample_eigs
@@ -233,7 +221,6 @@ def test_vector_auto_regression_computation():
 
     Tests eigenvalue and state matrix recovery.
     """
-    np.random.RandomState(12345)
     sample_data, sample_eigs, sample_A = create_noisy_data(add_noise=True)
 
     # create 3D array input
@@ -258,12 +245,12 @@ def test_vector_auto_regression_computation():
 
 def test_vector_auto_regression():
     """Test the var function."""
-    rng = np.random.RandomState(0)
+    rng = np.random.default_rng(0)
     n_epochs, n_signals, n_times = 2, 4, 64
-    data = rng.randn(n_epochs, n_signals, n_times)
+    data = rng.standard_normal(size=(n_epochs, n_signals, n_times))
     times = np.arange(n_times)
 
-    with pytest.raises(ValueError, match='"model" parameter'):
+    with pytest.raises(ValueError, match="Invalid value for the 'model' parameter"):
         vector_auto_regression(data, model="static")
 
     # compute time-varying var
@@ -281,10 +268,15 @@ def test_vector_auto_regression():
     assert_array_almost_equal(
         conn.get_data().mean(axis=0), single_conn.get_data(), decimal=1
     )
+    assert_array_equal(single_conn.lags, np.array([1]))  # check lags is singleton
 
     # compute single var with multiple lags
-    single_conn_plags = vector_auto_regression(data, model="avg-epochs", lags=2)
+    n_lags = 2
+    single_conn_plags = vector_auto_regression(data, model="avg-epochs", lags=n_lags)
     single_conn_plags.get_data("dense")  # just check data can be reshaped properly
+    assert_array_equal(
+        single_conn_plags.lags, np.arange(1, n_lags + 1)
+    )  # check lags start from 1
 
     # compute residuals
     residuals = data - parr_conn.predict(data)
@@ -323,15 +315,15 @@ def test_vector_auto_regression_bad_channels(model):
     info = create_info(n_signals, sfreq=n_times, ch_types="eeg")
     info["bads"] = ["1"]
     data = EpochsArray(data, info)
-    corr = vector_auto_regression(data, model=model)
-    corr_data = corr.get_data()
+    var = vector_auto_regression(data, model=model)
+    var_data = var.get_data()
     if model == "dynamic":
-        corr_data = corr_data[0]  # take only epoch
+        var_data = var_data[0]  # take only epoch
 
-    assert corr.n_nodes == n_signals
-    assert corr.names == data.ch_names
-    assert_array_equal(corr_data[[0, 2, 1, 1, 1], [1, 1, 0, 1, 2]], 0)  # bads indices
-    assert corr_data.shape == (n_signals, n_signals)
+    assert var.n_nodes == n_signals
+    assert var.names == data.ch_names
+    assert_array_equal(var_data[[0, 2, 1, 1, 1], [1, 1, 0, 1, 2]], 0)  # bads indices
+    assert var_data.shape == (n_signals, n_signals, var.coords["lags"].size)
 
 
 @pytest.mark.parametrize("model", ["avg-epochs", "dynamic"])
@@ -361,6 +353,11 @@ def test_dynamic_mixin(model, lags):
     n_samples = 10
     simulation = var.simulate(n_samples=n_samples)
     assert simulation.shape == (n_signals, n_samples)
+    # Check seeds are passed to `numpy.random.default_rng`
+    assert_array_equal(
+        var.simulate(n_samples=n_samples, rng=44),
+        var.simulate(n_samples=n_samples, rng=np.random.default_rng(44)),
+    )
 
     # Check the companion matrix can be computed for the VAR model
     companion = var.companion
@@ -372,7 +369,7 @@ def test_dynamic_mixin(model, lags):
         expected_shape = (n_epochs, *expected_shape)
     assert companion.shape == expected_shape
     if lags == 1:
-        assert_array_equal(companion, var.get_data(output="dense"))
+        assert_array_equal(companion, var.get_data(output="dense")[..., 0])
 
 
 def test_dynamic_mixin_errors():
@@ -414,49 +411,12 @@ def test_dynamic_mixin_errors():
     ):
         dynamic_var.predict(data[:, : n_signals - 1])
 
-    # Check components in the connectivity data get caught
-    n_comps = 2
-    mv_var_data = rng.standard_normal(size=(n_signals**2, n_comps))
-    indices = np.unravel_index(np.arange(n_signals**2), (n_signals, n_signals))
-    indices = ([[ind] for ind in indices[0]], [[ind] for ind in indices[1]])
-    mv_var = Connectivity(
-        mv_var_data,
-        n_nodes=n_signals,
-        method="VAR(p)",
-        indices=indices,
-        lags=1,
-        components=n_comps,
-    )
-    with pytest.raises(
-        NotImplementedError,
-        match=(
-            "Prediction is not currently supported from VAR models with multiple "
-            "components."
-        ),
-    ):
-        mv_var.predict(data)
-    with pytest.raises(
-        NotImplementedError,
-        match=(
-            "Simulation is not currently supported from VAR models with multiple "
-            "components."
-        ),
-    ):
-        mv_var.simulate(n_samples=10)
-    with pytest.raises(
-        NotImplementedError,
-        match=(
-            "Companion matrix generation is not currently supported for VAR models "
-            "with multiple components."
-        ),
-    ):
-        mv_var.companion
-
     # Check a warning is raised when a non-VAR model is used for prediction
     n_nodes = 3
-    non_var_data = rng.standard_normal(size=(n_nodes**2,))
-    non_var = Connectivity(
-        non_var_data, n_nodes=n_nodes, method="not a var model", lags=1
+    lags = np.arange(1)
+    var_data = rng.standard_normal(size=(n_nodes**2, lags.size))
+    non_var = VARConnectivity(
+        var_data, n_nodes=n_nodes, method="not a var model", lags=lags
     )
     expected_warning = (
         rf"The connectivity data comes from a method \({non_var.method}\) that is not "
