@@ -367,16 +367,20 @@ docdict["viz_info_circle"] = docdict["viz_info"].replace(
 )
 
 docdict["viz_picks"] = """
-picks : str | array_like | slice | tuple of array_like | None
+picks : str | array_like | slice | None
     Data to include in the plot. Can correspond to channel characteristics, or
-    connection indices. For channel characteristics, these can be: channel types as a
-    string or array-like of strings; channel names as a string or array-like of strings;
-    or channel indices as an array-like of integers or a slice. ``None`` (default) will
-    pick any good channels. See this
-    :meth:`picks parameter documentation <mne.io.Raw.pick>` for more information.
-    Connections involving these channels will be included, based on ``selection``. Can
-    also be a tuple of two array-likes, corresponding to entries of ``con.indices``, in
-    which case those exact connections will be plotted.
+    connection indices. ``None`` (default) will pick any good channels. For channel
+    characteristics, can be:
+
+    - Channel types as a string or array-like of strings.
+    - Channel names as a string or array-like of strings.
+    - Channel indices as an array-like of integers or a slice.
+
+    Connections involving these channels will be included, based on ``selection``. See
+    this :meth:`picks <mne.io.Raw.pick>` parameter documentation for more information.
+
+    For connection indices, can be an array-like of tuples, where each tuple contains
+    the seed and target channel indices, respectively, of a connection to plot.
 """
 
 viz_selection_template = """
