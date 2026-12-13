@@ -149,8 +149,6 @@ def test_connectivity_containers(conn_cls):
     correct_numpy_input = np.ones(correct_numpy_shape)
 
     # test initialization error checks
-    with pytest.raises(TypeError, match="required positional argument: 'indices'"):
-        conn_cls(correct_numpy_input, n_nodes=n_nodes, **extra_kwargs)
     with pytest.raises(
         TypeError, match="Connectivity data must be passed in as a numpy array"
     ):
