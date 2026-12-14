@@ -1,5 +1,18 @@
-.. include:: ../README.rst
-  :end-before: title-end-content
+:html_theme.sidebar_secondary.remove:
+
+.. title:: MNE-Connectivity
+
+.. The page title must be in rST for it to show in next/prev page buttons.
+   Therefore we add a special style rule to only this page that hides h1 tags.
+
+.. raw:: html
+
+    <style type="text/css">h1 {display:none;}</style>
+
+MNE-Connectivity Homepage
+=========================
+
+.. the header and gallery are added by a conditional in _templates/layout.html
 
 Citing MNE-Connectivity
 ^^^^^^^^^^^^^^^^^^^^^^^
@@ -18,7 +31,7 @@ If you use MNE-Connectivity in your work, please cite the package using either t
 |
 
 .. toctree::
-  :maxdepth: 1
+  :hidden:
 
   whats_new
   install

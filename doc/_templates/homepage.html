@@ -1,0 +1,32 @@
+<!-- homepage header -->
+<div class="text-center my-2">
+  <a class="whats-new-pill" href="{{ pathto('whats_new') }}">See what's new &rarr;</a>
+</div>
+<div class="wordmark">
+  <img class="wordmark-logo dark-light" src="{{ pathto('_static/mne_logo_letters.svg', 1) }}" alt="MNE">
+  <p class="wordmark-name">Connectivity</p>
+</div>
+<p class="h4 text-center fw-light my-4">
+  Estimate and visualize connectivity in MEG, EEG, and iEEG data.
+</p>
+<div class="text-center mb-4">
+  <a class="btn btn-primary btn-lg mx-1" href="{{ pathto('install') }}">Get started</a>
+  <a class="btn btn-outline-primary btn-lg mx-1" href="{{ pathto('auto_examples/index') }}">Examples</a>
+  <a class="btn btn-outline-primary btn-lg mx-1" href="{{ pathto('api') }}">API</a>
+</div>
+<!-- homepage gallery -->
+<div class="container mb-5">
+  <div class="row g-3">
+    {% for item in carousel %}
+      <div class="col-12 col-sm-6 col-lg-4">
+        <a class="card frontpage-gallery" href="{{ pathto(item.url) }}">
+          <img class="card-img" src="{{ pathto('_images/' + item.img, 1) }}" alt="{{ item.alt }}">
+          <div class="frontpage-gallery-caption">
+            <p class="frontpage-gallery-title">{{ item.title }}</p>
+            <p class="frontpage-gallery-text">{{ item.text }}</p>
+          </div>
+        </a>
+      </div>
+    {% endfor %}
+  </div>
+</div>

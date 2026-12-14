@@ -57,6 +57,11 @@ html:
 	@echo
 	@echo "Build finished. The HTML pages are in $(BUILDDIR)/html."
 
+html-front:
+	$(SPHINXBUILD) -D sphinx_gallery_conf.filename_pattern="(dpli_wpli_pli|mic_mim|granger_causality|mne_inverse_label_connectivity|learn_graph|surrogate_connectivity)\.py" -b html $(ALLSPHINXOPTS) $(BUILDDIR)/html
+	@echo
+	@echo "Build finished. The HTML pages are in $(BUILDDIR)/html."
+
 html-noplot:
 	$(SPHINXBUILD) -D plot_gallery=0 -b html $(ALLSPHINXOPTS) $(BUILDDIR)/html
 	@echo
