@@ -18,6 +18,129 @@ from mne_connectivity import Connectivity
 from mne_connectivity.viz import plot_circle_connectivity
 
 
+@pytest.mark.parametrize("limit", [None, 1])
+def test_circle_connection_types(sensor_pairs, limit):
+    """Each figure contains only the edges of its connection type."""
+    con, info, expected, data = sensor_pairs
+    angles = 90 * np.array([["A~B", "A-B", "C"].index(name) for name in con.names])
+    result = con.plot_circle(
+        info=info, node_angles=angles, node_width=1, n_lines=limit, show=False
+    )
+    plots = result if isinstance(result, list) else [result]
+    assert len({fig for fig, ax in plots}) == len(expected)
+    assert {ax.get_title() for _, ax in plots} == expected.keys()
+    for fig, ax in plots:
+        drawn = [
+            tuple(sorted(np.rint(p.get_path().vertices[[0, -1], 0] / (np.pi / 2))))
+            for p in ax.patches
+            if isinstance(p, PathPatch)
+        ]
+        edges = expected[ax.get_title()]
+        # Edges are listed strongest first (0.95, 0.75, 0.5).
+        assert sorted(drawn) == edges[:limit]
+        weights = [data[edge] for edge in edges[:limit]]
+        low, high = min(weights), max(weights)
+        if low == high:
+            low, high = low * 0.9, high * 1.1
+        assert fig.axes[1].get_ylim() == pytest.approx((low, high))
+    if len(expected) > 1:
+        with pytest.raises(ValueError, match="single ax"):
+            con.plot_circle(info=info, ax=ax, show=False)
+
+
+def test_circle_type_colormaps():
+    """Choose automatic colors by type and honor explicit limits for every type."""
+    from mne import create_info
+
+    info = create_info(["A", "B", "C"], 100, ["eeg", "eeg", "dbs"])
+    con = Connectivity(
+        np.array([0.8, -0.5, 0.4]),
+        n_nodes=3,
+        names=info.ch_names,
+        indices=([0, 0, 1], [1, 2, 2]),
+    )
+    plots = con.plot_circle(info=info, facecolor="white", show=False)
+    cmaps = {ax.get_title(): fig.axes[1]._colorbar.cmap.name for fig, ax in plots}
+    assert cmaps == {"EEG ~ EEG": "hot", "EEG ~ DBS": "RdBu_r"}
+    plots = con.plot_circle(info=info, vmin=-1, vmax=1, colormap="viridis", show=False)
+    for fig, _ in plots:
+        assert fig.axes[1].get_ylim() == (-1, 1)
+        assert fig.axes[1]._colorbar.cmap.name == "viridis"
+
+    # Each type autoscales independently without changing the caller's norm.
+    norm = mpl.colors.Normalize()
+    norm.callbacks.connect("changed", lambda: pytest.fail("Caller norm notified"))
+    colors = ["red", "green", "blue"]
+    plots = con.plot_circle(info=info, cnorm=norm, node_textcolors=colors, show=False)
+    limits = {"EEG ~ EEG": (0.72, 0.88), "EEG ~ DBS": (-0.5, 0.4)}
+    assert norm.vmin is None and norm.vmax is None
+    for fig, ax in plots:
+        assert fig.axes[1].get_ylim() == pytest.approx(limits[ax.get_title()])
+        assert [text.get_color() for text in ax.texts] == colors
+        if ax.get_title() == "EEG ~ EEG":  # single edge at the center of the scale
+            np.testing.assert_allclose(
+                _line_colors(ax)[0], mpl.colormaps["hot"](0.5), atol=0.015
+            )
+
+
+@pytest.mark.parametrize(
+    "limits, title, endpoint",
+    [
+        ({"vmin": 0.5}, "EEG ~ DBS", 0.0),
+        ({"vmin": 0.2}, "EEG ~ DBS", 0.0),
+        ({"vmax": 0.5}, "EEG ~ EEG", 1.0),
+        ({"vmax": 0.9}, "EEG ~ EEG", 1.0),
+    ],
+)
+@pytest.mark.parametrize("norm_cls", [None, mpl.colors.Normalize, mpl.colors.LogNorm])
+def test_circle_one_sided_limits(limits, title, endpoint, norm_cls):
+    """Groups outside or on the fixed limit use the correct end of the colormap."""
+    from mne import create_info
+
+    info = create_info(["A", "B", "C"], 100, ["eeg", "eeg", "dbs"])
+    con = Connectivity(
+        np.array([0.9, 0.2]), n_nodes=3, names=info.ch_names, indices=([0, 0], [1, 2])
+    )
+    norm = norm_cls(**limits) if norm_cls is not None else None
+    kwargs = dict(cnorm=norm) if norm is not None else limits
+    plots = con.plot_circle(info=info, colormap="viridis", show=False, **kwargs)
+    if norm is not None:
+        assert (norm.vmin, norm.vmax) == (limits.get("vmin"), limits.get("vmax"))
+    fig, ax = next(plot for plot in plots if plot[1].get_title() == title)
+    np.testing.assert_allclose(_line_colors(ax)[0], mpl.colormaps["viridis"](endpoint))
+    low, high = fig.axes[1].get_ylim()
+    assert low < high
+    assert (low if endpoint == 0 else high) == next(iter(limits.values()))
+
+
+@pytest.mark.parametrize("limits", [{}, {"vmax": 1}, {"vmin": 0.1, "vmax": 1}])
+def test_circle_log_norm_nonpositive_group(limits):
+    """Keep nonpositive edges without inventing logarithmic limits for their type."""
+    from mne import create_info
+
+    info = create_info(list("ABCD"), 100, ["eeg", "eeg", "eeg", "dbs"])
+    con = Connectivity(
+        np.array([0.9, 0.2, 0.0, -0.3]),
+        n_nodes=4,
+        names=info.ch_names,
+        indices=([0, 0, 1, 2], [1, 2, 3, 3]),
+    )
+    norm = mpl.colors.LogNorm(**limits)
+    cmap = mpl.colormaps["viridis"].with_extremes(under="red")
+    plots = con.plot_circle(info=info, cnorm=norm, colormap=cmap, show=False)
+    assert (norm.vmin, norm.vmax) == (limits.get("vmin"), limits.get("vmax"))
+    groups = {ax.get_title(): (fig, ax) for fig, ax in plots}
+    fig, ax = groups["EEG ~ DBS"]
+    np.testing.assert_allclose(_line_colors(ax), cmap([0.0, 0.0]))
+    if norm.scaled():
+        assert fig.axes[1].get_ylim() == (0.1, 1)
+    else:
+        assert len(fig.axes) == 1
+    fig, _ = groups["EEG ~ EEG"]
+    expected = (limits.get("vmin", 0.2), limits.get("vmax", 0.9))
+    assert fig.axes[1].get_ylim() == pytest.approx(expected, abs=1e-14)
+
+
 def test_plot_circle_connectivity():
     """Test plotting connectivity circle."""
     node_order = [

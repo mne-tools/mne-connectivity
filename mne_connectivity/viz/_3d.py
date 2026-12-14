@@ -13,6 +13,7 @@ import inspect
 
 import mne
 import numpy as np
+from matplotlib.ticker import AutoLocator
 from mne.io.constants import FIFF
 from mne.utils import _validate_type, verbose
 from mne.utils.check import _check_option
@@ -21,6 +22,7 @@ from ..utils import fill_doc
 from .helpers import (
     _check_data_is_real,
     _check_info,
+    _get_connection_types,
     _handle_data_and_indices,
     _handle_picks,
 )
@@ -73,8 +75,8 @@ def plot_sensors_connectivity(
     cbar_label : str
         Label for the colorbar.
     n_con : int
-        Number of strongest connections shown (default 20). Strength is the absolute
-        value of the connectivity. Self-connections are ignored if they are the same
+        Number of strongest connections shown per type (default 20), ranked by
+        absolute connectivity. Self-connections are ignored if they are the same
         for all channels (e.g., coherence), and symmetric data is counted once per
         pair of channels. Connections between sensors closer than ``min_distance`` are
         then removed, so fewer than ``n_con`` connections may be shown.
@@ -90,11 +92,10 @@ def plot_sensors_connectivity(
 
     Returns
     -------
-    fig : instance of mne.viz.Figure3D
-        The 3D figure.
+    fig : instance of mne.viz.Figure3D | list of mne.viz.Figure3D
+        The 3D figure. If multiple connection types remain after selection,
+        a list of figures is returned, one per type, each with its own color scale.
     """
-    from mne.viz.backends.renderer import _get_renderer
-
     from mne_connectivity import Connectivity
 
     _validate_type(info, "info")
@@ -113,42 +114,69 @@ def plot_sensors_connectivity(
             f"{min_distance} m"
         )
 
-    # Get the strongest n_con connections
-    ii, jj, con_val = _get_strongest_connections(
-        con, info, n_con, picks=picks, selection=selection, exclude=exclude
+    data, indices, is_multivar, is_symmetric, duplicate_cons_mask = (
+        _handle_data_and_indices(con, info)
+    )
+    if is_multivar:
+        raise ValueError("Multivariate connectivity is not supported.")
+    picks = _handle_picks(picks, exclude, info, indices, False, selection)
+    # Keep one representative of each symmetric pair.
+    picks = np.asarray(picks, dtype=int)[~duplicate_cons_mask[picks]]
+    con_types = _get_connection_types(
+        info, tuple(idx[picks] for idx in indices), is_symmetric=is_symmetric
     )
 
-    # Remove close connections
     sens_loc = np.array([ch["loc"][:3] for ch in info["chs"]])
-    far = np.linalg.norm(sens_loc[ii] - sens_loc[jj], axis=1) > min_distance
-    con_nodes = list(zip(ii[far], jj[far]))
-    con_val = con_val[far]
+    figs = {}
+    for con_type in np.unique(con_types):
+        selected = picks[con_types == con_type]
+        selected = selected[_get_strongest_connections(data[selected], n_con)]
+        ii, jj = (idx[selected] for idx in indices)
+        far = np.linalg.norm(sens_loc[ii] - sens_loc[jj], axis=1) > min_distance
+        if far.any():
+            figs[con_type] = _plot_sensor_connections(
+                sens_loc,
+                con.names,
+                ii[far],
+                jj[far],
+                data[selected[far]],
+                cmap,
+                cbar_label,
+            )
 
-    if con_val.size == 0:
+    if not figs:
         raise ValueError(
             f"None of the {n_con} strongest connections were at least {min_distance} m "
             "apart. Try decreasing `min_distance` or increasing `n_con`, and check "
             "that the coordinates of your channels in `info` are not NaNs"
         )
 
-    # Plot the sensor locations, only once all errors have been checked
+    if len(figs) == 1:
+        return next(iter(figs.values()))
+    for con_type, fig in figs.items():
+        mne.viz.set_3d_title(fig, con_type, size=16)
+    return list(figs.values())
+
+
+def _plot_sensor_connections(sens_loc, names, seeds, targets, values, cmap, cbar_label):
+    """Draw the selected connections of one type in a 3D scene."""
+    from mne.viz.backends.renderer import _get_renderer
+
     renderer = _get_renderer(size=(600, 600), bgcolor=(0.5, 0.5, 0.5))
     renderer.sphere(
-        np.c_[sens_loc[:, 0], sens_loc[:, 1], sens_loc[:, 2]],
+        sens_loc,
         color=(1, 1, 1),
         opacity=1,
         scale=0.005,
     )
 
     # Show the connections as tubes between sensors
-    vmax = np.max(con_val)
-    vmin = np.min(con_val)
-    for val, nodes in zip(con_val, con_nodes):
-        x1, y1, z1 = sens_loc[nodes[0]]
-        x2, y2, z2 = sens_loc[nodes[1]]
+    # Give a single strength a readable colorbar, as Matplotlib does for axes.
+    vmin, vmax = AutoLocator().nonsingular(values.min(), values.max())
+    for val, seed, target in zip(values, seeds, targets):
         tube = renderer.tube(
-            origin=np.c_[x1, y1, z1],
-            destination=np.c_[x2, y2, z2],
+            origin=sens_loc[seed, None],
+            destination=sens_loc[target, None],
             scalars=np.c_[val, val],
             vmin=vmin,
             vmax=vmax,
@@ -159,16 +187,14 @@ def plot_sensors_connectivity(
     renderer.scalarbar(source=tube, title=cbar_label)
 
     # Add the sensor names for the connections shown
-    nodes_shown = list(set([n[0] for n in con_nodes] + [n[1] for n in con_nodes]))
-
     kwargs = dict()
     if "font_size" in inspect.getfullargspec(renderer.text3d).args:  # mne >= 1.13.0
         kwargs["font_size"] = 12
     else:
         kwargs["scale"] = 0.005
-    for node in nodes_shown:
+    for node in np.unique([seeds, targets]):
         x, y, z = sens_loc[node]
-        renderer.text3d(x, y, z, text=con.names[node], color=(0, 0, 0), **kwargs)
+        renderer.text3d(x, y, z, text=names[node], color=(0, 0, 0), **kwargs)
 
     renderer.set_camera(
         azimuth=-88.7,
@@ -176,29 +202,11 @@ def plot_sensors_connectivity(
         distance=0.76,
         focalpoint=np.array([-3.9e-4, -8.5e-3, -1e-2]),
     )
+    fig = renderer.scene()
     renderer.show()
-    return renderer.scene()
+    return fig
 
 
-def _get_strongest_connections(
-    con, info, n_con, picks=None, selection="both", exclude="bads"
-):
-    """Get the seeds, targets, and values of the strongest connections to plot.
-
-    Strength is the absolute value. Trivial self-connections, the duplicate half of
-    symmetric data, connections of bad channels, and connections not involving any
-    picked channel are dropped beforehand. ``info`` must contain exactly the channels
-    in ``con.names``, in the same order.
-    """
-    data, indices, is_multivar, _, duplicate_cons_mask = _handle_data_and_indices(
-        con, info
-    )
-    if is_multivar:
-        raise ValueError("Multivariate connectivity is not supported.")
-    keep = ~duplicate_cons_mask
-    picked = np.zeros(len(data), dtype=bool)
-    picked[_handle_picks(picks, exclude, info, indices, is_multivar, selection)] = True
-    keep &= picked
-    data, seeds, targets = data[keep], indices[0][keep], indices[1][keep]
-    order = np.argsort(-np.abs(data), kind="stable")[:n_con]
-    return seeds[order], targets[order], data[order]
+def _get_strongest_connections(data, n_con):
+    """Select up to n_con connections of one type by absolute strength."""
+    return np.argsort(-np.abs(data), kind="stable")[:n_con]

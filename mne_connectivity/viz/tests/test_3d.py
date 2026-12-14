@@ -9,7 +9,6 @@ from numpy.testing import assert_almost_equal, assert_array_equal
 
 from mne_connectivity import Connectivity, SpectralConnectivity
 from mne_connectivity.viz import plot_sensors_connectivity
-from mne_connectivity.viz._3d import _get_strongest_connections
 
 data_dir = testing.data_path(download=False)
 
@@ -57,6 +56,39 @@ def test_plot_sensors_connectivity(renderer):
     plot_sensors_connectivity(con, info=info, n_con=5)
 
 
+@pytest.mark.parametrize("limit", [1, 20])
+def test_sensor_connection_types(sensor_pairs, renderer_pyvistaqt, limit):
+    """Check the endpoints of the actual tubes in each scene."""
+    con, info, expected, data = sensor_pairs
+    result = plot_sensors_connectivity(con, info=info, n_con=limit)
+    scenes = result if isinstance(result, list) else [result]
+    assert len(scenes) == len(expected)
+    titles = []
+    for scene in scenes:
+        title = scene.plotter.renderer.actors.get("title")
+        title = "" if title is None else title.GetText(title.UpperLeft)
+        titles.append(title)
+        edges = expected[title][:limit]
+        weights = [data[edge] for edge in edges]
+        low, high = min(weights), max(weights)
+        drawn = []
+        for actor in scene.plotter.renderer.GetActors():
+            if actor.GetMapper().GetScalarVisibility():  # tubes, not the white sensors
+                vmin, vmax = actor.GetMapper().GetScalarRange()
+                if low == high:
+                    assert vmin < low < vmax
+                    assert (vmin + vmax) / 2 == pytest.approx(low)
+                else:
+                    assert (vmin, vmax) == pytest.approx((low, high))
+                drawn.append(tuple(np.rint(np.array(actor.GetBounds()[:2]) / 0.1)))
+        assert sorted(drawn) == edges
+    assert set(titles) == expected.keys()
+    if len(expected) > 1:
+        # A type with no surviving connections does not create an empty scene.
+        single = plot_sensors_connectivity(con, info=info, min_distance=0.15)
+        assert single.plotter.scalar_bar.GetTitle() == "Connectivity"
+
+
 def test_plot_sensors_connectivity_errors():
     """Test `plot_sensors_connectivity` catches errors before plotting."""
     names = ["a", "b", "c", "d"]
@@ -97,10 +129,22 @@ def test_plot_sensors_connectivity_errors():
         plot_sensors_connectivity(con, info=info, min_distance=1e6)
 
 
-def test_get_strongest_connections():
+def test_select_sensor_connections(monkeypatch):
     """Test selecting the strongest connections to plot between sensors."""
     names = ["a", "b", "c", "d"]
     info = mne.create_info(names, 1000.0, "eeg")
+
+    for idx, ch in enumerate(info["chs"]):
+        ch["loc"][:3] = [idx * 0.1, 0, 0]
+    # Inspect the values passed to the renderer; actual scenes are tested above.
+    monkeypatch.setattr(
+        "mne_connectivity.viz._3d._plot_sensor_connections",
+        lambda loc, names, seeds, targets, values, cmap, label: (
+            seeds,
+            targets,
+            values,
+        ),
+    )
 
     def all_to_all(dense, method=None):
         return Connectivity(
@@ -119,7 +163,9 @@ def test_get_strongest_connections():
         [0.7, 0.3, 1.0, 0.4],
         [0.1, 0.9, 0.4, 1.0],
     ]
-    seeds, targets, values = _get_strongest_connections(all_to_all(dense), info, 3)
+    seeds, targets, values = plot_sensors_connectivity(
+        all_to_all(dense), info=info, n_con=3
+    )
     assert_array_equal(np.sort([seeds, targets], axis=0).T, [[1, 3], [0, 2], [2, 3]])
     assert_array_equal(values, [0.9, 0.7, 0.4])
 
@@ -128,13 +174,15 @@ def test_get_strongest_connections():
     dense[1, 0] = dense[0, 1] = -0.9
     dense[2, 1] = dense[1, 2] = 0.7
     dense[3, 2] = dense[2, 3] = 0.5
-    _, _, values = _get_strongest_connections(all_to_all(dense), info, 2)
+    _, _, values = plot_sensors_connectivity(all_to_all(dense), info=info, n_con=2)
     assert_array_equal(values, [-0.9, 0.7])
 
     # connections of bad channels are not shown
     info_bad = info.copy()
     info_bad["bads"] = ["b"]
-    seeds, targets, values = _get_strongest_connections(all_to_all(dense), info_bad, 1)
+    seeds, targets, values = plot_sensors_connectivity(
+        all_to_all(dense), info=info_bad, n_con=1
+    )
     assert_array_equal([seeds, targets], [[3], [2]])
     assert_array_equal(values, [0.5])
 
@@ -142,8 +190,8 @@ def test_get_strongest_connections():
     dense = np.arange(16.0).reshape(4, 4)
     dense = dense + dense.T  # symmetric
     np.fill_diagonal(dense, 0.0)
-    seeds, targets, _ = _get_strongest_connections(
-        all_to_all(dense), info, 6, picks=["a"]
+    seeds, targets, _ = plot_sensors_connectivity(
+        all_to_all(dense), info=info, n_con=6, picks=["a"]
     )
     assert_array_equal(np.sort([seeds, targets], axis=0).T, [[0, 3], [0, 2], [0, 1]])
 
@@ -154,8 +202,8 @@ def test_get_strongest_connections():
         names=names,
         indices=(np.array([0, 2]), np.array([1, 0])),
     )
-    seeds, targets, _ = _get_strongest_connections(
-        con, info, 5, picks=["a"], selection="targets"
+    seeds, targets, _ = plot_sensors_connectivity(
+        con, info=info, n_con=5, picks=["a"], selection="targets"
     )
     assert_array_equal([seeds, targets], [[2], [0]])
 
@@ -166,7 +214,7 @@ def test_get_strongest_connections():
         names=names,
         indices=(np.array([0, 1]), np.array([2, 3])),
     )
-    seeds, targets, values = _get_strongest_connections(con, info, 5)
+    seeds, targets, values = plot_sensors_connectivity(con, info=info, n_con=5)
     assert_array_equal(seeds, [1, 0])
     assert_array_equal(targets, [3, 2])
     assert_array_equal(values, [-0.6, 0.3])
@@ -180,4 +228,4 @@ def test_get_strongest_connections():
         method="cacoh",
     )
     with pytest.raises(ValueError, match="Multivariate connectivity is not supported"):
-        _get_strongest_connections(con, info, 5)
+        plot_sensors_connectivity(con, info=info, n_con=5)
