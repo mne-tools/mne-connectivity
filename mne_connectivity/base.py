@@ -236,9 +236,18 @@ class EpochMixin:
             if any(counts) and counts != sizes:
                 raise ValueError(f"Expected {key} for all epochs or none.")
 
+        def is_positional(index):
+            return index.dtype.kind in "iu" and index.equals(pd.RangeIndex(len(index)))
+
         event_id.update(epoch_conn.event_id)
         events = np.concatenate((self.events, epoch_conn.events), axis=0)
-        metadata = pd.concat([self.metadata, epoch_conn.metadata])
+        frames = [block.metadata for block in blocks]
+        # MNE names the default index "index" when reading metadata from disk.
+        reset_index = all(
+            frame.index.name in (None, "index") and is_positional(frame.index)
+            for frame in frames
+        )
+        metadata = pd.concat(frames, ignore_index=reset_index)
 
         # Spatial maps start with seed/target, then epochs.
         maps = {}
@@ -257,10 +266,16 @@ class EpochMixin:
             if arrays:
                 maps[key] = np.concatenate(arrays, axis=1).tolist()
 
+        # Renumber positional epochs, but preserve user-defined labels.
+        dim = "epochs"
+        if all(is_positional(block.xarray.get_index("epochs")) for block in blocks):
+            dim = xr.IndexVariable(
+                "epochs", pd.RangeIndex(sum(sizes)), attrs=self.coords["epochs"].attrs
+            )
         # Do not let xarray align different non-epoch bins and fill gaps with NaN.
         self._obj = xr.concat(
             [self.xarray, epoch_conn.xarray],
-            dim="epochs",
+            dim=dim,
             join="exact",
             coords="minimal",
             compat="equals",

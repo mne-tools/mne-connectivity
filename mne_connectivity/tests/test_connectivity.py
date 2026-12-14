@@ -729,6 +729,7 @@ def test_append(conn_cls, has_metadata, tmp_path):
     assert conn.event_id == {"event_1": 1, "event_2": 2}
     if has_metadata:
         assert conn.metadata["batch"].tolist() == [0] * len(events) + [1] * len(events)
+        assert_array_equal(conn.metadata.index, conn.coords["epochs"])
         assert len(conn_2.metadata) == len(events)
     else:
         assert conn.metadata.empty
@@ -740,6 +741,9 @@ def test_append(conn_cls, has_metadata, tmp_path):
     conn.append(reloaded)
     assert conn.n_epochs == 2 * reloaded.n_epochs
     assert_array_equal(conn.selection, np.arange(conn.n_epochs))
+    assert_array_equal(conn.coords["epochs"], conn.selection)
+    if has_metadata:
+        assert_array_equal(conn.metadata.index, conn.selection)
     assert_array_equal(conn.events, np.tile(reloaded.events, (2, 1)))
 
 
@@ -754,13 +758,7 @@ def test_append(conn_cls, has_metadata, tmp_path):
 )
 def test_append_attributes(change, match):
     """Do not silently label the second block with the first block's attributes."""
-    kwargs = dict(
-        n_nodes=2,
-        names=["A", "B"],
-        indices=([0], [1]),
-        method="coh",
-        events=np.array([[0, 0, 1]]),
-    )
+    kwargs = dict(n_nodes=2, names=["A", "B"], indices=([0], [1]), method="coh")
     first = EpochConnectivity(np.array([[0.2]]), **kwargs)
     second = EpochConnectivity(np.array([[0.8]]), **(kwargs | change))
     with pytest.raises(ValueError, match=match):
@@ -779,7 +777,7 @@ def test_append_attributes(change, match):
 )
 def test_append_coordinates(cls, dim):
     """Non-epoch bins must match, even for equal-length axes."""
-    kwargs = dict(n_nodes=2, events=np.array([[0, 0, 1]]))
+    kwargs = dict(n_nodes=2)
     if dim == "components":
         kwargs["indices"] = ([[0]], [[1]])
     data = np.ones((1, 1 if dim == "components" else 4, 2))
@@ -817,15 +815,17 @@ def test_append_psi(bands, tmp_path):
 
 
 def test_append_no_events():
-    """Scalar channel indices match across integer widths, not nested groups."""
+    """Keep positional epoch numbers even without events."""
     indices = (np.array([0], dtype=np.int32), np.array([1], dtype=np.int32))
     first = EpochConnectivity(np.ones((1, 1)), n_nodes=2, indices=indices)
+    first.coords["epochs"].attrs["units"] = "trials"
+    data = np.zeros((2, 1))
     with pytest.raises(ValueError, match="indices"):
-        first.append(
-            EpochConnectivity(np.zeros((2, 1)), n_nodes=2, indices=([[0]], [[1]]))
-        )
-    first.append(EpochConnectivity(np.zeros((2, 1)), n_nodes=2, indices=([0], [1])))
+        first.append(EpochConnectivity(data, n_nodes=2, indices=([[0]], [[1]])))
+    first.append(EpochConnectivity(data, n_nodes=2, indices=([0], [1])))
     assert first.events.shape == (0, 3)
+    assert_array_equal(first.coords["epochs"], [0, 1, 2])
+    assert first.coords["epochs"].attrs["units"] == "trials"
     assert_array_equal(first.get_data("raveled"), [[1], [0], [0]])
 
 
@@ -861,6 +861,7 @@ def test_append_empty():
     empty = EpochConnectivity(
         np.empty((0, 1)), n_nodes=2, indices=indices, patterns=maps[:, :0]
     )
+    assert empty.coords["epochs"].dtype.kind == "i"
     block = EpochConnectivity(
         np.ones((1, 1)),
         n_nodes=2,
@@ -872,7 +873,6 @@ def test_append_empty():
     with pytest.warns(RuntimeWarning, match="was empty"):
         block.append(empty)
     empty.append(block)
-    assert empty.coords["epochs"].dtype.kind == "i"
     assert empty.events.dtype.kind == "i"
     assert_array_equal(empty.events, [[0, 0, 1]])
     assert_array_equal(empty.attrs["patterns"], maps)
@@ -880,8 +880,9 @@ def test_append_empty():
 
 
 def test_append_extra_coords():
-    """Non-epoch coordinates must not be added or expanded along epochs."""
-    first = EpochConnectivity(np.ones((1, 4)), n_nodes=2)
+    """Preserve custom epoch labels and require matching non-epoch coordinates."""
+    metadata = pd.DataFrame({"batch": [0]}, index=pd.Index([0], name="trial"))
+    first = EpochConnectivity(np.ones((1, 4)), n_nodes=2, metadata=metadata)
     second = first.copy()
     first.coords["sensor"] = ("connections", list("ABCD"))
     with pytest.raises(ValueError, match="coord"):
@@ -892,6 +893,11 @@ def test_append_extra_coords():
     second.coords["sensor"] = ("epochs", ["A"])
     with pytest.raises(ValueError, match="coord"):
         first.append(second)
+    second.coords["sensor"] = first.coords["sensor"]
+    second.coords["epochs"] = [42]
+    first.append(second)
+    assert_array_equal(first.coords["epochs"], [0, 42])
+    pd.testing.assert_index_equal(first.metadata.index, pd.Index([0, 0], name="trial"))
 
 
 def test_append_spatial_maps():
