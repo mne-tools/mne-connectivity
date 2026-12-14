@@ -342,9 +342,10 @@ def _prepare_xarray_mne_data_structures(conn_obj):
 
 def _check_if_multivariate_indices(indices):
     """Check if indices are for multivariate connectivity."""
-    return not np.all(
-        [np.issubdtype(type(ind), int) for ind in indices[0]]
-    ) and not np.all([np.issubdtype(type(ind), int) for ind in indices[1]])
+    return all(
+        any(not np.issubdtype(type(ind), np.integer) for ind in group)
+        for group in indices
+    )
 
 
 def _get_unique_multivariate_nodes_and_indices(indices):
