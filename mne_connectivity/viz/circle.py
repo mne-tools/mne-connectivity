@@ -28,8 +28,6 @@ from .helpers import (
 )
 
 
-# TODO VERSION when matplotlib >= 3.10 is the minimum, always use "berlin" on dark
-# backgrounds: drop the "RdBu_r" fallback below and its mention in the docstring
 @fill_doc
 def plot_circle_connectivity(
     con,
@@ -125,8 +123,8 @@ def plot_circle_connectivity(
         Colormap to use for coloring the connections. If ``None`` (default), a
         diverging colormap is used when the drawn connections have both positive and
         negative values, or when ``vmin`` and ``vmax`` span zero: ``"berlin"`` on a
-        dark ``facecolor`` (``"RdBu_r"`` with matplotlib < 3.10) and ``"RdBu_r"`` on a
-        light one. Otherwise, ``"hot"`` is used.
+        dark ``facecolor`` and ``"RdBu_r"`` on a light one. Otherwise, ``"hot"`` is
+        used.
 
         .. versionchanged:: 1.0
            The default changed from ``"hot"`` to ``None``.
@@ -233,7 +231,7 @@ def plot_circle_connectivity(
     if n_lines is not None and values.size > n_lines:  # only the strongest are drawn
         values = values[np.abs(values) >= np.sort(np.abs(values))[-n_lines]]
     vmin, vmax = _setup_vmin_vmax(values, vmin, vmax)
-    if np.mean(to_rgb(facecolor)) < 0.5 and "berlin" in matplotlib.colormaps:
+    if np.mean(to_rgb(facecolor)) < 0.5:
         pos_neg_cmap = "berlin"
     else:
         pos_neg_cmap = "RdBu_r"
