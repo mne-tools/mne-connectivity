@@ -707,7 +707,7 @@ class BaseConnectivity:
             dims = ["epochs"] + dims
         coords = dict()
         if self.is_epoched:
-            coords["epochs"] = list(range(data.shape[0]))
+            coords["epochs"] = np.arange(data.shape[0])
         coords["connections"] = list(range(self.n_connections))
         if "components" in kwargs:
             coords["components"] = kwargs.pop("components")

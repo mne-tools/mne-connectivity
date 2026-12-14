@@ -872,6 +872,7 @@ def test_append_empty():
     with pytest.warns(RuntimeWarning, match="was empty"):
         block.append(empty)
     empty.append(block)
+    assert empty.coords["epochs"].dtype.kind == "i"
     assert empty.events.dtype.kind == "i"
     assert_array_equal(empty.events, [[0, 0, 1]])
     assert_array_equal(empty.attrs["patterns"], maps)
