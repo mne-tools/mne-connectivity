@@ -5,10 +5,12 @@
 #
 # License: Simplified BSD
 
+import copy
+
 import matplotlib
 import mne
 import numpy as np
-from matplotlib.colors import to_rgb
+from matplotlib.colors import ListedColormap, LogNorm, to_rgb
 from mne.utils import _validate_type
 from mne.utils.check import _check_option
 from mne.viz.circle import _plot_connectivity_circle
@@ -45,11 +47,13 @@ def plot_circle_connectivity(
     node_colors=None,
     facecolor="black",
     textcolor="white",
+    node_textcolors=None,
     node_edgecolor="black",
     linewidth=1.5,
     colormap=None,
     vmin=None,
     vmax=None,
+    cnorm=None,
     colorbar=True,
     title=None,
     colorbar_size=0.2,
@@ -109,6 +113,11 @@ def plot_circle_connectivity(
         Color to use for background. See :mod:`matplotlib.colors`.
     textcolor : str
         Color to use for text. See :mod:`matplotlib.colors`.
+    node_textcolors : list of color | None
+        Colors to use for the node names, one per node in the order of ``con.names``.
+        If ``None`` (default), ``textcolor`` is used.
+
+        .. versionadded:: 1.0
     node_edgecolor : str
         Color to use for lines around nodes. See :mod:`matplotlib.colors`.
     linewidth : float
@@ -131,8 +140,13 @@ def plot_circle_connectivity(
 
         .. versionchanged:: 1.0
            Automatic limits for data with both signs are symmetric around zero.
+    %(viz_cnorm)s
+
+        .. versionadded:: 1.0
     colorbar : bool
-        Display a colorbar or not.
+        Display a colorbar or not. With logarithmic normalization, a type with
+        no positive connections uses the lowest color and has no colorbar
+        unless both limits are specified in ``cnorm``.
     title : str
         The figure title.
     colorbar_size : float
@@ -211,6 +225,12 @@ def plot_circle_connectivity(
             "`exclude`, and the bad channels in `info`."
         )
 
+    if node_textcolors is not None and len(node_textcolors) != len(con.names):
+        raise ValueError(
+            f"`node_textcolors` must give one color per node ({len(con.names)}), "
+            f"got {len(node_textcolors)}."
+        )
+
     if np.mean(to_rgb(facecolor)) < 0.5 and "berlin" in matplotlib.colormaps:
         pos_neg_cmap = "berlin"
     else:
@@ -218,13 +238,28 @@ def plot_circle_connectivity(
     types = np.unique(con_types)
     if ax is not None and len(types) > 1:
         raise ValueError("A single ax cannot display multiple connection types.")
+    if cnorm is not None:
+        vmin, vmax = cnorm.vmin, cnorm.vmax
     plots = []
     for con_type in types:
         selected = picks[con_types == con_type]
         if n_lines is not None and len(selected) > n_lines:
             strength = np.abs(data[selected])
             selected = selected[strength >= np.sort(strength)[-n_lines]]
-        type_vmin, type_vmax = _setup_vmin_vmax(data[selected], vmin, vmax)
+        values = data[selected]
+        type_colorbar = colorbar
+        type_cnorm = None
+        if isinstance(cnorm, LogNorm) and not cnorm.scaled() and not np.any(values > 0):
+            # There is no log scale to infer. Map all edges to the lowest color.
+            type_colorbar = False
+            type_vmin, type_vmax = 0.0, 1.0
+        elif cnorm is not None:
+            # A shallow copy would notify the caller's callbacks on autoscaling.
+            type_cnorm = copy.deepcopy(cnorm)
+            type_cnorm.autoscale_None(values)
+            type_vmin, type_vmax = type_cnorm.vmin, type_cnorm.vmax
+        else:
+            type_vmin, type_vmax = _setup_vmin_vmax(values, vmin, vmax)
         # A whole group can be clipped by an explicit limit. Keep that limit
         # fixed and extend only the automatic side of the scale.
         if type_vmin >= type_vmax:
@@ -243,11 +278,22 @@ def plot_circle_connectivity(
         if type_vmin == type_vmax:
             margin = 0.1 * (abs(type_vmin) or 1.0)
             type_vmin, type_vmax = type_vmin - margin, type_vmax + margin
+        if cnorm is not None:
+            # The circle plot scales linearly, so apply the norm through the colormap.
+            if isinstance(type_cmap, str):
+                type_cmap = matplotlib.colormaps[type_cmap]
+            if type_cnorm is None:
+                type_cmap = ListedColormap([type_cmap(0.0)])
+            else:
+                type_cnorm.vmin, type_cnorm.vmax = type_vmin, type_vmax
+                type_cmap = ListedColormap(
+                    type_cmap(type_cnorm(np.linspace(type_vmin, type_vmax, 1024)))
+                )
         group_title = title
         if len(types) > 1:
             group_title = f"{title} | {con_type}" if title else con_type
-        plot = _plot_connectivity_circle(
-            con=data[selected],
+        fig, type_ax = _plot_connectivity_circle(
+            con=values,
             node_names=node_names,
             indices=tuple(idx[selected] for idx in indices),
             node_angles=node_angles,
@@ -261,7 +307,7 @@ def plot_circle_connectivity(
             colormap=type_cmap,
             vmin=type_vmin,
             vmax=type_vmax,
-            colorbar=colorbar,
+            colorbar=type_colorbar,
             title=group_title,
             colorbar_size=colorbar_size,
             colorbar_pos=colorbar_pos,
@@ -274,6 +320,9 @@ def plot_circle_connectivity(
             node_linewidth=node_linewidth,
             show=False,
         )
-        plots.append(plot)
+        if node_textcolors is not None:
+            for text, color in zip(type_ax.texts, node_textcolors):
+                text.set_color(color)
+        plots.append((fig, type_ax))
     plt_show(show)
     return plots[0] if len(plots) == 1 else plots
