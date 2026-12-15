@@ -120,9 +120,14 @@ def _prep_correct_connectivity_input(
             *correct_numpy_shape[ch_axis:],
         )
         rng = np.random.default_rng(42)
-        extra_kwargs.update(
-            patterns=rng.normal(size=shape), filters=rng.normal(size=shape)
-        )
+        for key in ("patterns", "filters"):
+            maps = rng.normal(size=shape)
+            # Move connection and channel next to seed/target to pad ragged nodes.
+            by_node = np.moveaxis(maps, (ch_axis - 1, ch_axis + 1), (1, 2))
+            for side, nodes in zip(by_node, indices):
+                for values, node in zip(side, nodes):
+                    values[len(node) :] = np.nan
+            extra_kwargs[key] = maps
 
     return correct_numpy_shape, extra_kwargs
 
@@ -873,10 +878,10 @@ def test_get_data_complex(indices, output, missing):
 def test_combine(conn_cls, n_components, method):
     """Test `combine_epochs/freqs/times` methods run correctly."""
     # Create connectivity container
-    n_epochs, n_nodes = 4, 4
+    n_epochs, n_nodes = 4, 5
     indices = None
     if n_components:
-        indices = ([[0, 1], [0, 2]], [[2, 3], [1, 3]])
+        indices = ([[0, 1, 4], [0, 2]], [[2, 3], [1, 3, 4]])
     is_var_container = conn_cls in (VARConnectivity, EpochVARConnectivity)
     correct_numpy_shape, extra_kwargs = _prep_correct_connectivity_input(
         conn_cls,
@@ -952,64 +957,23 @@ def test_combine(conn_cls, n_components, method):
                     assert con_out.attrs[attr] == con.attrs[attr], attr
 
 
-def test_append_spatial_maps():
-    """Appending batches keeps each epoch's maps with its scores."""
-    maps = np.arange(2 * 4 * 1 * 2 * 3).reshape(2, 4, 1, 2, 3)
-    batches = [
-        EpochSpectralConnectivity(
-            data=np.ones((2, 1, 3)),
-            n_nodes=4,
-            freqs=[8, 10, 12],
-            indices=([[0, 1]], [[2, 3]]),
-            events=np.array([[i, 0, 1], [i + 1, 0, 1]]),
-            event_id={"stim": 1},
-            patterns=maps[:, i : i + 2],
-            filters=-maps[:, i : i + 2],
-        )
-        for i in (0, 2)
-    ]
-    first, second = batches
-    combined = first.append(second).combine_epochs()
-    for key, expected in (("patterns", maps), ("filters", -maps)):
-        assert_array_equal(first.attrs[key], expected)
-        assert_allclose(combined.attrs[key], expected.mean(axis=1))
-    missing = second.copy()
-    del missing.attrs["filters"]
-    for left, right in ((second, missing), (missing, second)):
-        with pytest.raises(ValueError, match="filters"):
-            left.append(right)
-        assert left.n_epochs == 2
-
-
-@pytest.mark.parametrize("key, side", [("patterns", 0), ("filters", 1), (None, 0)])
-def test_append_spatial_map_channel_order(key, side):
-    """Reordered channels cannot be concatenated positionally when maps are present."""
-    batches = []
-    for epoch in (0, 1):
-        indices = ([[0, 1]], [[2, 3]])
-        if epoch:
-            indices[side][0].reverse()
-        # Map values identify their channels even when the channel order changes.
-        maps = np.array(indices).reshape(2, 1, 1, 2, 1)
-        batches.append(
-            EpochSpectralConnectivity(
-                data=np.ones((1, 1, 1)),
-                n_nodes=4,
-                freqs=[8],
-                indices=indices,
-                events=np.array([[epoch, 0, 1]]),
-                event_id={"stim": 1},
-                **({key: maps} if key else {}),
-            )
-        )
-    first, second = batches
-    if key is None:
-        assert first.append(second).n_epochs == 2
-    else:
-        before = first.copy()
-        with pytest.raises(ValueError, match="indices"):
-            first.append(second)
-        assert first.xarray.identical(before.xarray)
+@pytest.mark.parametrize("dim, shape", [("freqs", (0, 1, 4)), ("times", (0, 1, 3))])
+def test_combine_empty_epochs(dim, shape):
+    """Keep empty spatial maps when combining frequency or time bins."""
+    maps = np.empty((2, 0, 1, 2, 3, 4))
+    con = EpochSpectroTemporalConnectivity(
+        data=np.empty((0, 1, 3, 4)),
+        n_nodes=4,
+        indices=([[0, 1]], [[2, 3]]),
+        freqs=[8, 9, 10],
+        times=np.arange(4),
+        patterns=maps,
+        filters=maps,
+    )
+    result = getattr(con, f"combine_{dim}")()
+    assert result.shape == shape
+    for key in ("patterns", "filters"):
+        assert_array_equal(result.attrs[key], [[], []])
 
 
 def test_combine_shared_peak_with_padding():

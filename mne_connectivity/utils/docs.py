@@ -280,8 +280,7 @@ method : ``'mean'`` | ``'median'`` | callable
     :class:`NumPy array<numpy.ndarray>` of shape {} as input and return an array
     collapsed over the {} dimension. Default is ``'mean'``.
     The same aggregation is applied to multivariate patterns and filters, if present.
-    For connections with unequal numbers of channels, callables must handle
-    all-NaN slices for missing channels.
+    Note that callables may need to handle all-NaN values for padded channels.
 """
 docdict["combine_method_epochs"] = combine_method_base.format(
     "epochs", "``(n_epochs, ...)``", "epoch"
