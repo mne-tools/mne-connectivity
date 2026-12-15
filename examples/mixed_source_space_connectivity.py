@@ -117,7 +117,6 @@ labels_parc = mne.read_labels_from_annot(subject, parc=parc, subjects_dir=subjec
 
 # Average the source estimates within each label of the cortical parcellation
 # and each sub-structure contained in the source space.
-# When mode = 'mean_flip', this option is used only for the cortical labels.
 src = inverse_operator["src"]
 label_ts = mne.extract_label_time_course(
     stcs, labels_parc, src, mode="mean", allow_empty=True, return_generator=True
