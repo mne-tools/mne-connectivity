@@ -89,11 +89,11 @@ The minimum required dependencies to run MNE-Connectivity are:
 .. ↓↓↓ BEGIN CORE DEPS LIST. DO NOT EDIT! HANDLED BY MNE-TOOLS ↓↓↓
 
 - `Python <https://www.python.org>`__ ≥ 3.11
-- `Matplotlib <https://matplotlib.org>`__ ≥ 3.9
+- `Matplotlib <https://matplotlib.org>`__ ≥ 3.10
 - `MNE <https://mne.tools/>`__ ≥ 1.8
-- `NumPy <https://numpy.org>`__ ≥ 2.1
+- `NumPy <https://numpy.org>`__ ≥ 2.2
 - `pandas <https://pandas.pydata.org>`__ ≥ 2.2
-- `scikit-learn <https://scikit-learn.org>`__ ≥ 1.5
+- `scikit-learn <https://scikit-learn.org>`__ ≥ 1.6
 - `SciPy <https://scipy.org/>`__ ≥ 1.14
 - `tqdm <https://tqdm.github.io>`__ ≥ 4.66
 - `xarray <https://xarray.dev/>`__ ≥ 2024.10.0
