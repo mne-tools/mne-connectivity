@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Version 0.10.0.dev80+g74d1f18e3 (development) (2026-12-13) &#8212; MNE-Connectivity 0.10.0.dev80+g74d1f18e3 documentation</title>
+    <title>Version 0.10.0.dev82+gaac66ed79 (development) (2026-12-15) &#8212; MNE-Connectivity 0.10.0.dev82+gaac66ed79 documentation</title>
   
   
   
@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=047576d2"></script>
+    <script src="../_static/documentation_options.js?v=1d331a2a"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -136,7 +136,7 @@
   
   
   
-    <p class="title logo__title">MNE-Connectivity 0.10.0.dev80+g74d1f18e3 documentation</p>
+    <p class="title logo__title">MNE-Connectivity 0.10.0.dev82+gaac66ed79 documentation</p>
   
 </a></div>
     
@@ -398,7 +398,7 @@
      aria-label="Section Navigation">
   <p class="bd-links__title" role="heading" aria-level="1">Section Navigation</p>
   <div class="bd-toc-item navbar-nav"><ul class="current nav bd-sidenav">
-<li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">Version 0.10.0.dev80+g74d1f18e3 (development) (2026-12-13)</a></li>
+<li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">Version 0.10.0.dev82+gaac66ed79 (development) (2026-12-15)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="v0.9.html">Version 0.9.0 (2026-08-24)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="v0.8.html">Version 0.8.1 (2026-04-11)</a></li>
 
@@ -452,7 +452,7 @@
     
     <li class="breadcrumb-item"><a href="../whats_new.html" class="nav-link">What’s new</a></li>
     
-    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Version 0.10.0.dev80+g74d1f18e3 (development) (2026-12-13)</span></li>
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Version 0.10.0.dev82+gaac66ed79 (development) (2026-12-15)</span></li>
   </ul>
 </nav>
 </div>
@@ -469,8 +469,8 @@
 <div id="searchbox"></div>
                 <article class="bd-article">
                   
-  <section id="version-release-development-2026-12-13">
-<span id="current"></span><h1>Version 0.10.0.dev80+g74d1f18e3 (development) (2026-12-13)<a class="headerlink" href="#version-release-development-2026-12-13" title="Link to this heading">#</a></h1>
+  <section id="version-release-development-2026-12-15">
+<span id="current"></span><h1>Version 0.10.0.dev82+gaac66ed79 (development) (2026-12-15)<a class="headerlink" href="#version-release-development-2026-12-15" title="Link to this heading">#</a></h1>
 <section id="dependencies">
 <h2>Dependencies<a class="headerlink" href="#dependencies" title="Link to this heading">#</a></h2>
 <ul>
@@ -512,6 +512,14 @@
 </li>
 <li><p>Added optional dependency <code class="docutils literal notranslate"><span class="pre">h5py</span> <span class="pre">&gt;=</span> <span class="pre">3.12</span></code>, by <a class="reference external" href="https://github.com/tsbinns">Thomas Binns</a>. (<a class="reference external" href="https://github.com/mne-tools/mne-connectivity/pull/516">#516</a>)</p></li>
 <li><p>Remove <code class="docutils literal notranslate"><span class="pre">netCDF4</span></code> as a core dependency, by <a class="reference external" href="https://github.com/tsbinns">Thomas Binns</a>. (<a class="reference external" href="https://github.com/mne-tools/mne-connectivity/pull/559">#559</a>)</p></li>
+<li><p>Updated minimum for:</p>
+<ul class="simple">
+<li><p>Core dependency <code class="docutils literal notranslate"><span class="pre">matplotlib</span> <span class="pre">&gt;=</span> <span class="pre">3.10</span></code></p></li>
+<li><p>Core dependency <code class="docutils literal notranslate"><span class="pre">numpy</span> <span class="pre">&gt;=</span> <span class="pre">2.2</span></code></p></li>
+<li><p>Core dependency <code class="docutils literal notranslate"><span class="pre">scikit-learn</span> <span class="pre">&gt;=</span> <span class="pre">1.6</span></code></p></li>
+</ul>
+<p>Changes made automatically by mne[bot]. (<a class="reference external" href="https://github.com/mne-tools/mne-connectivity/pull/574">#574</a>)</p>
+</li>
 </ul>
 </section>
 <section id="bugfixes">
@@ -571,6 +579,7 @@
 <li><p>Add automatic filling of missing values in dense connectivity matrices from existing lower-/upper-triangular elements in the <a class="reference internal" href="../generated/mne_connectivity.Connectivity.html#mne_connectivity.Connectivity.get_data" title="mne_connectivity.Connectivity.get_data"><code class="xref py py-meth docutils literal notranslate"><span class="pre">get_data()</span></code></a> method of connectivity containers, for eligible connectivity methods, by <a class="reference external" href="https://github.com/tsbinns">Thomas Binns</a>. (<a class="reference external" href="https://github.com/mne-tools/mne-connectivity/pull/461">#461</a>)</p></li>
 <li><p>Plot multivariate components as separate figures in <a class="reference internal" href="../generated/mne_connectivity.viz.plot_connectivity.html#mne_connectivity.viz.plot_connectivity" title="mne_connectivity.viz.plot_connectivity"><code class="xref py py-func docutils literal notranslate"><span class="pre">plot_connectivity()</span></code></a>, by <a class="reference external" href="https://github.com/tsbinns">Thomas Binns</a>. (<a class="reference external" href="https://github.com/mne-tools/mne-connectivity/pull/467">#467</a>)</p></li>
 <li><p>Speed up <a class="reference internal" href="../generated/mne_connectivity.spectral_connectivity_epochs.html#mne_connectivity.spectral_connectivity_epochs" title="mne_connectivity.spectral_connectivity_epochs"><code class="xref py py-func docutils literal notranslate"><span class="pre">spectral_connectivity_epochs()</span></code></a> for Morlet wavelet (<code class="docutils literal notranslate"><span class="pre">cwt_morlet</span></code>) spectra by conjugating each signal once rather than for every connection, by <a class="reference external" href="https://github.com/larsoner">Eric Larson</a>. (<a class="reference external" href="https://github.com/mne-tools/mne-connectivity/pull/487">#487</a>)</p></li>
+<li><p>Allow passing connection indices to <code class="docutils literal notranslate"><span class="pre">picks</span></code> in <a class="reference internal" href="../generated/mne_connectivity.viz.plot_connectivity.html#mne_connectivity.viz.plot_connectivity" title="mne_connectivity.viz.plot_connectivity"><code class="xref py py-func docutils literal notranslate"><span class="pre">plot_connectivity()</span></code></a>, <a class="reference internal" href="../generated/mne_connectivity.viz.plot_temporal_connectivity.html#mne_connectivity.viz.plot_temporal_connectivity" title="mne_connectivity.viz.plot_temporal_connectivity"><code class="xref py py-func docutils literal notranslate"><span class="pre">plot_temporal_connectivity()</span></code></a>, <a class="reference internal" href="../generated/mne_connectivity.viz.plot_spectral_connectivity.html#mne_connectivity.viz.plot_spectral_connectivity" title="mne_connectivity.viz.plot_spectral_connectivity"><code class="xref py py-func docutils literal notranslate"><span class="pre">plot_spectral_connectivity()</span></code></a>, <a class="reference internal" href="../generated/mne_connectivity.viz.plot_spectrotemporal_connectivity.html#mne_connectivity.viz.plot_spectrotemporal_connectivity" title="mne_connectivity.viz.plot_spectrotemporal_connectivity"><code class="xref py py-func docutils literal notranslate"><span class="pre">plot_spectrotemporal_connectivity()</span></code></a>, <a class="reference internal" href="../generated/mne_connectivity.viz.plot_circle_connectivity.html#mne_connectivity.viz.plot_circle_connectivity" title="mne_connectivity.viz.plot_circle_connectivity"><code class="xref py py-func docutils literal notranslate"><span class="pre">plot_circle_connectivity()</span></code></a>, and <a class="reference internal" href="../generated/mne_connectivity.viz.plot_sensors_connectivity.html#mne_connectivity.viz.plot_sensors_connectivity" title="mne_connectivity.viz.plot_sensors_connectivity"><code class="xref py py-func docutils literal notranslate"><span class="pre">plot_sensors_connectivity()</span></code></a>, by <a class="reference external" href="https://github.com/tsbinns">Thomas Binns</a>. (<a class="reference external" href="https://github.com/mne-tools/mne-connectivity/pull/490">#490</a>)</p></li>
 <li><p>Add new <a class="reference internal" href="../generated/mne_connectivity.VARConnectivity.html#mne_connectivity.VARConnectivity" title="mne_connectivity.VARConnectivity"><code class="xref py py-class docutils literal notranslate"><span class="pre">VARConnectivity</span></code></a> and <a class="reference internal" href="../generated/mne_connectivity.EpochVARConnectivity.html#mne_connectivity.EpochVARConnectivity" title="mne_connectivity.EpochVARConnectivity"><code class="xref py py-class docutils literal notranslate"><span class="pre">EpochVARConnectivity</span></code></a> classes for working with VAR models, by <a class="reference external" href="https://github.com/tsbinns">Thomas Binns</a>. (<a class="reference external" href="https://github.com/mne-tools/mne-connectivity/pull/501">#501</a>)</p></li>
 <li><p>Add <a class="reference internal" href="../generated/mne_connectivity.SpectralConnectivity.html#mne_connectivity.SpectralConnectivity.combine_freqs" title="mne_connectivity.SpectralConnectivity.combine_freqs"><code class="xref py py-meth docutils literal notranslate"><span class="pre">combine_freqs()</span></code></a> and <a class="reference internal" href="../generated/mne_connectivity.TemporalConnectivity.html#mne_connectivity.TemporalConnectivity.combine_times" title="mne_connectivity.TemporalConnectivity.combine_times"><code class="xref py py-meth docutils literal notranslate"><span class="pre">combine_times()</span></code></a> methods to connectivity containers for combining over frequencies and times, by <a class="reference external" href="https://github.com/tsbinns">Thomas Binns</a>. (<a class="reference external" href="https://github.com/mne-tools/mne-connectivity/pull/505">#505</a>)</p></li>
 <li><p>Add <code class="docutils literal notranslate"><span class="pre">avg_degree</span></code> parameter to <a class="reference internal" href="../generated/mne_connectivity.learn_graph.html#mne_connectivity.learn_graph" title="mne_connectivity.learn_graph"><code class="xref py py-func docutils literal notranslate"><span class="pre">learn_graph()</span></code></a> to automatically select <code class="docutils literal notranslate"><span class="pre">alpha</span></code> and <code class="docutils literal notranslate"><span class="pre">beta</span></code> for a desired average number of edges per node, by <a class="reference external" href="https://github.com/payamsash">Payam S. Shabestari</a>. (<a class="reference external" href="https://github.com/mne-tools/mne-connectivity/pull/539">#539</a>)</p></li>
@@ -686,7 +695,7 @@
 
   <p class="copyright">
     
-      © Copyright 2021-2026, MNE Developers. Last updated on 2026-12-13.
+      © Copyright 2021-2026, MNE Developers. Last updated on 2026-12-15.
       <br/>
     
   </p>
