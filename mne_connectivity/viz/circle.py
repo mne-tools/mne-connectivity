@@ -211,9 +211,12 @@ def plot_circle_connectivity(
     if is_multivar:
         raise ValueError("Multivariate connectivity is not supported.")
     node_names, _ = _get_node_names_and_indices(con.names, node_aliases, indices, False)
-    keep = ~duplicate_cons_mask
     picked = np.zeros(len(data), dtype=bool)
-    picked[_handle_picks(picks, exclude, info, indices, False, selection)] = True
+    picks, duplicate_cons_mask = _handle_picks(
+        picks, exclude, info, indices, False, selection, duplicate_cons_mask
+    )
+    keep = ~duplicate_cons_mask
+    picked[picks] = True
     keep &= picked
     data, indices = data[keep], (indices[0][keep], indices[1][keep])
     if data.size == 0:
