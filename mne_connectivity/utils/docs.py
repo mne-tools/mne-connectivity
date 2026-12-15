@@ -224,6 +224,10 @@ indices : tuple of array_like | ``'lower'`` | ``'upper'`` | ``'all'``
     connectivity matrix.
     If ``'all'``, connectivity represents all connections.
     Indices for multivarate methods should only be specified as a tuple of arrays.
+
+    .. versionchanged:: 1.0
+       ``indices`` is now the second parameter, immediately after ``data``.
+       It is required and no longer defaults to ``'all'``.
 """
 
 docdict["freqs"] = """

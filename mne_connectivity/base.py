@@ -1064,9 +1064,9 @@ class Connectivity(BaseConnectivity, NonEpochMixin):
     Parameters
     ----------
     %(data_Connectivity)s
+    %(indices)s
     %(n_nodes)s
     %(names)s
-    %(indices)s
     %(method)s
     %(n_epochs_used)s
     %(connectivity_kwargs)s
@@ -1079,9 +1079,9 @@ class Connectivity(BaseConnectivity, NonEpochMixin):
     def __init__(
         self,
         data,
+        indices,
         n_nodes,
         names=None,
-        indices="all",
         method=None,
         n_epochs_used=None,
         **kwargs,
@@ -1107,10 +1107,10 @@ class SpectralConnectivity(BaseConnectivity, SpectralMixin, NonEpochMixin):
     Parameters
     ----------
     %(data_SpectralConnectivity)s
+    %(indices)s
     %(freqs)s
     %(n_nodes)s
     %(names)s
-    %(indices)s
     %(method)s
     %(spec_method)s
     %(n_epochs_used)s
@@ -1126,10 +1126,10 @@ class SpectralConnectivity(BaseConnectivity, SpectralMixin, NonEpochMixin):
     def __init__(
         self,
         data,
+        indices,
         freqs,
         n_nodes,
         names=None,
-        indices="all",
         method=None,
         spec_method=None,
         n_epochs_used=None,
@@ -1158,10 +1158,10 @@ class TemporalConnectivity(BaseConnectivity, TimeMixin, NonEpochMixin):
     Parameters
     ----------
     %(data_TemporalConnectivity)s
+    %(indices)s
     %(times)s
     %(n_nodes)s
     %(names)s
-    %(indices)s
     %(method)s
     %(n_epochs_used)s
     %(connectivity_kwargs)s
@@ -1170,10 +1170,10 @@ class TemporalConnectivity(BaseConnectivity, TimeMixin, NonEpochMixin):
     def __init__(
         self,
         data,
+        indices,
         times,
         n_nodes,
         names=None,
-        indices="all",
         method=None,
         n_epochs_used=None,
         **kwargs,
@@ -1202,11 +1202,11 @@ class SpectroTemporalConnectivity(
     Parameters
     ----------
     %(data_SpectroTemporalConnectivity)s
+    %(indices)s
     %(freqs)s
     %(times)s
     %(n_nodes)s
     %(names)s
-    %(indices)s
     %(method)s
     %(spec_method)s
     %(n_epochs_used)s
@@ -1221,11 +1221,11 @@ class SpectroTemporalConnectivity(
     def __init__(
         self,
         data,
+        indices,
         freqs,
         times,
         n_nodes,
         names=None,
-        indices="all",
         method=None,
         spec_method=None,
         n_epochs_used=None,
@@ -1297,9 +1297,9 @@ class EpochConnectivity(EpochMixin, BaseConnectivity):
     Parameters
     ----------
     %(data_EpochConnectivity)s
+    %(indices)s
     %(n_nodes)s
     %(names)s
-    %(indices)s
     %(method)s
     %(events)s
     %(event_id)s
@@ -1313,9 +1313,9 @@ class EpochConnectivity(EpochMixin, BaseConnectivity):
     def __init__(
         self,
         data,
+        indices,
         n_nodes,
         names=None,
-        indices="all",
         method=None,
         events=None,
         event_id=None,
@@ -1343,10 +1343,10 @@ class EpochSpectralConnectivity(EpochMixin, BaseConnectivity, SpectralMixin):
     Parameters
     ----------
     %(data_EpochSpectralConnectivity)s
+    %(indices)s
     %(freqs)s
     %(n_nodes)s
     %(names)s
-    %(indices)s
     %(method)s
     %(spec_method)s
     %(events)s
@@ -1361,10 +1361,10 @@ class EpochSpectralConnectivity(EpochMixin, BaseConnectivity, SpectralMixin):
     def __init__(
         self,
         data,
+        indices,
         freqs,
         n_nodes,
         names=None,
-        indices="all",
         method=None,
         spec_method=None,
         events=None,
@@ -1395,10 +1395,10 @@ class EpochTemporalConnectivity(EpochMixin, BaseConnectivity, TimeMixin):
     Parameters
     ----------
     %(data_EpochTemporalConnectivity)s
+    %(indices)s
     %(times)s
     %(n_nodes)s
     %(names)s
-    %(indices)s
     %(method)s
     %(events)s
     %(event_id)s
@@ -1413,10 +1413,10 @@ class EpochTemporalConnectivity(EpochMixin, BaseConnectivity, TimeMixin):
     def __init__(
         self,
         data,
+        indices,
         times,
         n_nodes,
         names=None,
-        indices="all",
         method=None,
         events=None,
         event_id=None,
@@ -1447,11 +1447,11 @@ class EpochSpectroTemporalConnectivity(
     Parameters
     ----------
     %(data_EpochSpectroTemporalConnectivity)s
+    %(indices)s
     %(freqs)s
     %(times)s
     %(n_nodes)s
     %(names)s
-    %(indices)s
     %(method)s
     %(spec_method)s
     %(events)s
@@ -1462,11 +1462,11 @@ class EpochSpectroTemporalConnectivity(
     def __init__(
         self,
         data,
+        indices,
         freqs,
         times,
         n_nodes,
         names=None,
-        indices="all",
         method=None,
         spec_method=None,
         events=None,
