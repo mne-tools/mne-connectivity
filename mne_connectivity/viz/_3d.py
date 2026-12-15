@@ -197,7 +197,11 @@ def _get_strongest_connections(
         raise ValueError("Multivariate connectivity is not supported.")
     keep = ~duplicate_cons_mask
     picked = np.zeros(len(data), dtype=bool)
-    picked[_handle_picks(picks, exclude, info, indices, is_multivar, selection)] = True
+    picks, duplicate_cons_mask = _handle_picks(
+        picks, exclude, info, indices, is_multivar, selection, duplicate_cons_mask
+    )
+    keep = ~duplicate_cons_mask
+    picked[picks] = True
     keep &= picked
     data, seeds, targets = data[keep], indices[0][keep], indices[1][keep]
     order = np.argsort(-np.abs(data), kind="stable")[:n_con]
