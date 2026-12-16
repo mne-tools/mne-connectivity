@@ -240,7 +240,7 @@ def test_plot_circle_connectivity_colormap():
     # mixed signs: diverging colormap with limits symmetric around zero, with a dark
     # center on the default black background...
     _, ax = plot_circle_connectivity(con, show=False)
-    cmap = mpl.colormaps["berlin" if "berlin" in mpl.colormaps else "RdBu_r"]
+    cmap = mpl.colormaps["berlin"]
     want = cmap(np.array([0.625, 0.75, 0.0]))  # (value + 1) / 2
     np.testing.assert_allclose(_line_colors(ax), want)
 
