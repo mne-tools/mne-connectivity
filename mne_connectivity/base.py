@@ -1566,38 +1566,24 @@ def _combine(
         )
 
     cls_kwargs = copy(con.attrs)
+    # Maps start with seed/target and have a channel axis before freqs/times.
+    map_axis = 1 if combine_dim == "epochs" else dim_axis + 2
     for key in ("patterns", "filters"):
-        # With zero epochs, maps stored as lists lose their frequency and time axes.
-        if cls_kwargs.get(key) is None or (con.is_epoched and not con.n_epochs):
+        # Maps stored as lists lose all axes after the first empty dimension.
+        if cls_kwargs.get(key) is None or 0 in con.shape[:dim_axis]:
             continue
-        # Maps start with seed/target and have a channel axis before freqs/times.
-        map_axis = 1 if combine_dim == "epochs" else dim_axis + 2
         maps = np.take(cls_kwargs[key], dim_indices, axis=map_axis)
-        if callable(method):
-            # A callable may rely on the score shape, e.g. weight each connection.
-            ch_axis = -1 - sum(dim in con.dims for dim in ("freqs", "times"))
-            maps = np.moveaxis(maps, ch_axis, 1)
-            maps = _combine_map_channels(con, maps, func, dim_axis)
-            out_ch_axis = ch_axis + (combine_dim in ("freqs", "times"))
-            cls_kwargs[key] = np.moveaxis(maps, 1, out_ch_axis)
-        else:
-            cls_kwargs[key] = func(np.moveaxis(maps, map_axis, dim_axis))
+        cls_kwargs[key] = func(np.moveaxis(maps, map_axis, dim_axis))
+        expected_shape = maps.shape[:map_axis] + maps.shape[map_axis + 1 :]
+        shape = np.shape(cls_kwargs[key])
+        if shape != expected_shape:
+            raise RuntimeError(
+                f"`combine_{combine_dim}` got a method that resulted in {key} of shape "
+                f"{shape}, expected {expected_shape}. "
+                f"Reduce axis {dim_axis} for both the data and the spatial maps."
+            )
     cls_kwargs["names"] = cls_kwargs.pop("node_names")
     if "components" in con.dims:
         cls_kwargs["components"] = con.coords["components"].values.tolist()
 
     return data, vmin, vmax, cls_kwargs
-
-
-def _combine_map_channels(con, maps, func, dim_axis):
-    """Call the reducer with score-shaped data for each seed and target channel."""
-    counts = np.array([[np.ma.count(node) for node in group] for group in con.indices])
-    valid = np.arange(maps.shape[1])[None, :, None] < counts[:, None, :]
-    combined = np.stack([[func(channel) for channel in group] for group in maps])
-    if valid.all():
-        return combined
-    # Keep absent channels padded even if the reducer returns a number for them.
-    shape = [1] * len(con.dims)
-    shape[con.dims.index("connections")] = -1
-    del shape[dim_axis]
-    return np.where(valid.reshape(*maps.shape[:2], *shape), combined, np.nan)

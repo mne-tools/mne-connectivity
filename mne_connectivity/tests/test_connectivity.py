@@ -861,6 +861,7 @@ def test_get_data_complex(indices, output, missing):
             (
                 SpectralConnectivity,
                 TemporalConnectivity,
+                SpectroTemporalConnectivity,
                 EpochConnectivity,
                 EpochSpectralConnectivity,
                 EpochTemporalConnectivity,
@@ -873,7 +874,9 @@ def test_get_data_complex(indices, output, missing):
     ],
 )
 @pytest.mark.parametrize(
-    "method", ["mean", "median", lambda x, axis: np.mean(x, axis=axis)]
+    "method",
+    # Normalizing by the global maximum detects per-channel calls.
+    ["mean", "median", lambda x, axis: np.mean(x, axis=axis) / np.nanmax(np.abs(x))],
 )
 def test_combine(conn_cls, n_components, method):
     """Test `combine_epochs/freqs/times` methods run correctly."""
@@ -938,7 +941,8 @@ def test_combine(conn_cls, n_components, method):
                 assert con_out.attrs["tmax"] == con.coords["times"][dim_indices[-1]]
             for attr in ("patterns", "filters"):
                 if attr in extra_kwargs:
-                    map_axis = 1 if dim == "epochs" else dim_axis + 2
+                    # Frequency and time axes count from the end in both arrays.
+                    map_axis = 1 if dim == "epochs" else dim_axis - data.ndim
                     bins = np.take(extra_kwargs[attr], dim_indices, axis=map_axis)
                     assert_allclose(con_out.attrs[attr], reducer(bins, axis=map_axis))
             changed = {
@@ -957,15 +961,23 @@ def test_combine(conn_cls, n_components, method):
                     assert con_out.attrs[attr] == con.attrs[attr], attr
 
 
-@pytest.mark.parametrize("dim, shape", [("freqs", (0, 1, 4)), ("times", (0, 1, 3))])
-def test_combine_empty_epochs(dim, shape):
-    """Keep empty spatial maps when combining frequency or time bins."""
-    maps = np.empty((2, 0, 1, 2, 3, 4))
+@pytest.mark.parametrize(
+    "n_epochs, n_freqs, dim, shape, map_shape",
+    [
+        (0, 3, "freqs", (0, 1, 4), (2, 0)),
+        (0, 3, "times", (0, 1, 3), (2, 0)),
+        (2, 0, "times", (2, 1, 0), (2, 2, 1, 2, 0)),
+        (2, 0, "epochs", (1, 0, 4), (2, 1, 2, 0)),
+    ],
+)
+def test_combine_empty_dimensions(n_epochs, n_freqs, dim, shape, map_shape):
+    """Keep the correct map axes up to the first empty dimension."""
+    maps = np.empty((2, n_epochs, 1, 2, n_freqs, 4))
     con = EpochSpectroTemporalConnectivity(
-        data=np.empty((0, 1, 3, 4)),
+        data=np.empty((n_epochs, 1, n_freqs, 4)),
         n_nodes=4,
         indices=([[0, 1]], [[2, 3]]),
-        freqs=[8, 9, 10],
+        freqs=np.arange(n_freqs),
         times=np.arange(4),
         patterns=maps,
         filters=maps,
@@ -973,63 +985,20 @@ def test_combine_empty_epochs(dim, shape):
     result = getattr(con, f"combine_{dim}")()
     assert result.shape == shape
     for key in ("patterns", "filters"):
-        assert_array_equal(result.attrs[key], [[], []])
+        assert np.shape(result.attrs[key]) == map_shape
 
 
-def test_combine_shared_peak_with_padding():
-    """A missing seed channel must not vote for the peak of another connection."""
-    patterns = np.ones((2, 2, 2, 2))
-    patterns[0, 0] = [[100, 0], [np.nan, np.nan]]
-    patterns[0, 1, 1] = [0, 20]
-    con = SpectralConnectivity(
-        data=np.ones((2, 2)),
+def test_combine_wrong_map_axis():
+    """Reducing the last axis works for scores but drops channels from the maps."""
+    con = TemporalConnectivity(
+        data=np.ones((1, 4)),
         n_nodes=4,
-        freqs=[8, 12],
-        indices=([[0], [0, 1]], [[2, 3], [2, 3]]),
-        patterns=patterns,
+        indices=([[0, 1]], [[2, 3]]),
+        times=np.arange(4),
+        patterns=np.ones((2, 1, 2, 4)),
     )
-
-    def shared_peak(x):
-        return x[:, np.argmax(np.nanmean(x, axis=0))]
-
-    result = con.combine_freqs(shared_peak)
-    assert_allclose(np.asarray(result.attrs["patterns"])[0, :, 1], [np.nan, 20])
-
-
-@pytest.mark.parametrize("after_epochs", [False, True])
-@pytest.mark.parametrize("reducer", ["sum", "argmax", "weighted"])
-def test_combine_ragged_patterns(reducer, after_epochs):
-    """Exclude padding, including when the scores no longer have an epoch axis."""
-    # The second seed has two channels, the first has only one.
-    offset = np.arange(2 * 3 * 2 * 2, dtype=float).reshape(2, 3, 2, 2)
-    offset[0, :, 0, 1] = np.nan
-    patterns = offset[..., None] + [9, 2, 6, 1]
-    con = EpochSpectralConnectivity(
-        data=np.ones((3, 2, 4)),
-        n_nodes=4,
-        indices=([[0], [0, 1]], [[2, 3], [2, 3]]),
-        freqs=np.arange(4),
-        patterns=patterns,
-    )
-    if after_epochs:
-        con = con.combine_epochs(partial(np.median, axis=0))
-        offset = np.median(offset, axis=1)
-    axis = con.dims.index("freqs")
-    if reducer == "sum":
-        func, expected = partial(np.nansum, axis=axis), 3 * offset + 9
-    elif reducer == "argmax":
-        func = partial(np.argmax, axis=axis)
-        expected = np.where(np.isnan(offset), np.nan, 1)
-    else:
-        # Reducers may use different frequency weights for each connection.
-        weights = np.array([[1, 0, 0], [0, 1, 0]])
-
-        def func(x):
-            return (x * weights).sum(axis=axis)
-
-        expected = offset + np.array([[2], [6]])
-    result = con.combine_freqs(func, fmin=1)
-    assert_allclose(result.attrs["patterns"], expected)
+    with pytest.raises(RuntimeError, match="patterns of shape"):
+        con.combine_times(partial(np.mean, axis=-1))
 
 
 @pytest.mark.parametrize(
