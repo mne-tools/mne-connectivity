@@ -356,9 +356,10 @@ def _check_if_multivariate_indices(indices):
 
     Assumes that the indices have already been validated to be a tuple of 2 array-likes.
     """
-    return not np.all(
-        [np.issubdtype(type(ind), int) for ind in indices[0]]
-    ) and not np.all([np.issubdtype(type(ind), int) for ind in indices[1]])
+    return all(
+        any(not np.issubdtype(type(ind), np.integer) for ind in group)
+        for group in indices
+    )
 
 
 def _get_unique_multivariate_nodes_and_indices(indices):

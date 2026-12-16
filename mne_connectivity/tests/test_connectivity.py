@@ -729,6 +729,7 @@ def test_append(conn_cls, has_metadata, tmp_path):
     assert conn.event_id == {"event_1": 1, "event_2": 2}
     if has_metadata:
         assert conn.metadata["batch"].tolist() == [0] * len(events) + [1] * len(events)
+        assert_array_equal(conn.metadata.index, conn.coords["epochs"])
         assert len(conn_2.metadata) == len(events)
     else:
         assert conn.metadata.empty
@@ -737,6 +738,209 @@ def test_append(conn_cls, has_metadata, tmp_path):
     conn.save(fname)
     reloaded = read_connectivity(fname)
     assert_array_equal(reloaded.metadata.to_numpy(), conn.metadata.to_numpy())
+    conn.append(reloaded)
+    assert conn.n_epochs == 2 * reloaded.n_epochs
+    assert_array_equal(conn.selection, np.arange(conn.n_epochs))
+    assert_array_equal(conn.coords["epochs"], conn.selection)
+    if has_metadata:
+        assert_array_equal(conn.metadata.index, conn.selection)
+    assert_array_equal(conn.events, np.tile(reloaded.events, (2, 1)))
+
+
+@pytest.mark.parametrize(
+    "change, match",
+    [
+        (dict(names=["B", "A"]), "node_names"),
+        (dict(indices=([1], [0])), "indices"),
+        (dict(method="plv"), "method"),
+        (dict(spec_method="fourier"), "spec_method"),
+    ],
+)
+def test_append_attributes(change, match):
+    """Do not silently label the second block with the first block's attributes."""
+    kwargs = dict(n_nodes=2, names=["A", "B"], indices=([0], [1]), method="coh")
+    first = EpochConnectivity(np.array([[0.2]]), **kwargs)
+    second = EpochConnectivity(np.array([[0.8]]), **(kwargs | change))
+    with pytest.raises(ValueError, match=match):
+        first.append(second)
+    assert_array_equal(first.get_data("raveled"), [[0.2]])
+
+
+@pytest.mark.parametrize(
+    "cls, dim",
+    [
+        (EpochVARConnectivity, "lags"),
+        (EpochSpectralConnectivity, "freqs"),
+        (EpochTemporalConnectivity, "times"),
+        (EpochConnectivity, "components"),
+    ],
+)
+def test_append_coordinates(cls, dim):
+    """Non-epoch bins must match, even for equal-length axes."""
+    kwargs = dict(n_nodes=2)
+    if dim == "components":
+        kwargs["indices"] = ([[0]], [[1]])
+    data = np.ones((1, 1 if dim == "components" else 4, 2))
+    first = cls(data, **kwargs, **{dim: [1, 2]})
+    last = 2.000001 if dim in ("freqs", "times") else 3
+    second = cls(data, **kwargs, **{dim: [1, last]})
+    with pytest.raises(ValueError, match=dim):
+        first.append(second)
+    if dim == "components":
+        with pytest.raises(ValueError, match="dimensions"):
+            first.append(cls(data[..., 0], **kwargs))
+
+
+@pytest.mark.skipif(find_spec("h5netcdf") is None, reason="IO requires h5netcdf")
+@pytest.mark.parametrize("bands", [[np.arange(4)], [np.arange(2), np.arange(2, 4)]])
+def test_append_psi(bands, tmp_path):
+    """PSI frequency bands can change representation, but not values, on disk."""
+    conn = EpochSpectralConnectivity(
+        np.ones((1, 4, len(bands))),
+        n_nodes=2,
+        method="psi",
+        freqs=[band.mean() for band in bands],
+        freqs_computed=bands,
+    )
+    fname = tmp_path / "psi.h5"
+    conn.save(fname)
+    other = read_connectivity(fname)
+    conn.append(other)
+    combined = conn.combine_freqs()
+    combined.append(other.combine_freqs())
+    assert combined.n_epochs == 3
+    other.attrs["freqs_computed"] = [band + 1 for band in bands]
+    with pytest.raises(ValueError, match="freqs_computed"):
+        conn.append(other)
+
+
+def test_append_no_events():
+    """Keep positional epoch numbers even without events."""
+    indices = (np.array([0], dtype=np.int32), np.array([1], dtype=np.int32))
+    first = EpochConnectivity(np.ones((1, 1)), n_nodes=2, indices=indices)
+    first.coords["epochs"].attrs["units"] = "trials"
+    data = np.zeros((2, 1))
+    with pytest.raises(ValueError, match="indices"):
+        first.append(EpochConnectivity(data, n_nodes=2, indices=([[0]], [[1]])))
+    first.append(EpochConnectivity(data, n_nodes=2, indices=([0], [1])))
+    assert first.events.shape == (0, 3)
+    assert_array_equal(first.coords["epochs"], [0, 1, 2])
+    assert first.coords["epochs"].attrs["units"] == "trials"
+    assert_array_equal(first.get_data("raveled"), [[1], [0], [0]])
+
+
+def test_append_numeric_attrs():
+    """Equal numeric attributes need not use the same scalar type."""
+    kwargs = dict(n_nodes=2, lags=[1], context=1 + 2j)
+    first = EpochVARConnectivity(np.ones((1, 4, 1)), l2_reg=0, **kwargs)
+    second = EpochVARConnectivity(np.ones((1, 4, 1)), l2_reg=0.0, **kwargs)
+    first.append(second)
+    second.attrs["l2_reg"] = 1e-10
+    with pytest.raises(ValueError, match="l2_reg"):
+        first.append(second)
+
+
+@pytest.mark.parametrize("field", ["events", "metadata"])
+def test_append_partial_epochs(field):
+    """Do not lose the correspondence between epochs and their annotations."""
+    values = np.array([[0, 0, 1]]) if field == "events" else pd.DataFrame({"a": [1]})
+    first = EpochConnectivity(np.ones((1, 4)), n_nodes=2, **{field: values})
+    for kwargs in ({}, {field: values}):
+        second = EpochConnectivity(np.ones((2, 4)), n_nodes=2, **kwargs)
+        for left, right in ((first, second), (second, first)):
+            with pytest.raises(ValueError, match=field):
+                left.append(right)
+    assert first.n_epochs == 1
+    assert second.n_epochs == 2
+
+
+def test_append_empty():
+    """Empty blocks must not change the event dtype or truncate spatial maps."""
+    indices = ([[0]], [[1]])
+    maps = np.ones((2, 1, 1, 1))
+    empty = EpochConnectivity(
+        np.empty((0, 1)), n_nodes=2, indices=indices, patterns=maps[:, :0]
+    )
+    assert empty.coords["epochs"].dtype.kind == "i"
+    block = EpochConnectivity(
+        np.ones((1, 1)),
+        n_nodes=2,
+        indices=indices,
+        patterns=maps,
+        filters=-maps,
+        events=np.array([[0, 0, 1]]),
+    )
+    with pytest.warns(RuntimeWarning, match="was empty"):
+        block.append(empty)
+    empty.append(block)
+    assert empty.events.dtype.kind == "i"
+    assert_array_equal(empty.events, [[0, 0, 1]])
+    assert_array_equal(empty.attrs["patterns"], maps)
+    assert_array_equal(empty.attrs["filters"], -maps)
+
+
+def test_append_extra_coords():
+    """Preserve custom epoch labels and require matching non-epoch coordinates."""
+    metadata = pd.DataFrame({"batch": [0]}, index=pd.Index([0], name="trial"))
+    first = EpochConnectivity(np.ones((1, 4)), n_nodes=2, metadata=metadata)
+    second = first.copy()
+    first.coords["sensor"] = ("connections", list("ABCD"))
+    with pytest.raises(ValueError, match="coord"):
+        first.append(second)
+    second.coords["sensor"] = ("connections", list("DCBA"))
+    with pytest.raises(ValueError, match="sensor"):
+        first.append(second)
+    second.coords["sensor"] = ("epochs", ["A"])
+    with pytest.raises(ValueError, match="coord"):
+        first.append(second)
+    second.coords["sensor"] = first.coords["sensor"]
+    second.coords["epochs"] = [42]
+    first.append(second)
+    assert_array_equal(first.coords["epochs"], [0, 42])
+    pd.testing.assert_index_equal(first.metadata.index, pd.Index([0, 0], name="trial"))
+
+
+def test_append_spatial_maps():
+    """Match ragged channels in order and append maps along the epoch axis."""
+    indices = ([[0, 1], [0]], [[2], [1, 2]])
+    maps = np.arange(24.0).reshape(2, 3, 2, 2)
+    maps[0, :, 1, 1] = maps[1, :, 0, 1] = np.nan
+    data = np.arange(6.0).reshape(3, 2)
+    first = EpochConnectivity(
+        data[:1], n_nodes=3, indices=indices, patterns=maps[:, :1], filters=-maps[:, :1]
+    )
+    second = EpochConnectivity(
+        data[1:],
+        n_nodes=3,
+        indices=([[1, 0], [0]], [[2], [1, 2]]),
+        patterns=maps[:, 1:],
+        filters=-maps[:, 1:],
+    )
+    with pytest.raises(ValueError, match="indices"):
+        first.append(second)
+    second.attrs["indices"] = tuple(
+        np.ma.masked_equal(group, -1)
+        for group in ([[0, 1], [0, -1]], [[2, -1], [1, 2]])
+    )
+    filters = second.attrs.pop("filters")
+    with pytest.raises(ValueError, match="filters"):
+        first.append(second)
+    second.attrs["filters"] = filters
+    for key in ("patterns", "filters"):
+        valid = second.attrs[key]
+        second.attrs[key] = maps[:, :1]
+        with pytest.raises(ValueError, match=key):
+            first.append(second)
+        second.attrs[key] = valid
+    first.attrs["rank"] = (np.array([2, 1]), np.array([1, 2]))
+    second.attrs["rank"] = [[2, 1], [1, 1]]
+    with pytest.raises(ValueError, match="rank"):
+        first.append(second)
+    second.attrs["rank"] = [[2, 1], [1, 2]]
+    first.append(second)
+    assert_array_equal(first.get_data("raveled"), data)
+    assert_array_equal(first.attrs["patterns"], maps)
+    assert_array_equal(first.attrs["filters"], -maps)
 
 
 @pytest.mark.parametrize(
