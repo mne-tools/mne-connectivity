@@ -29,8 +29,6 @@ from .helpers import (
 )
 
 
-# TODO VERSION when matplotlib >= 3.10 is the minimum, always use "berlin" on dark
-# backgrounds: drop the "RdBu_r" fallback below and its mention in the docstring
 @fill_doc
 def plot_circle_connectivity(
     con,
@@ -126,8 +124,8 @@ def plot_circle_connectivity(
         Colormap to use for coloring the connections. If ``None`` (default), a
         diverging colormap is used when the drawn connections have both positive and
         negative values, or when ``vmin`` and ``vmax`` span zero: ``"berlin"`` on a
-        dark ``facecolor`` (``"RdBu_r"`` with matplotlib < 3.10) and ``"RdBu_r"`` on a
-        light one. Otherwise, ``"hot"`` is used.
+        dark ``facecolor`` and ``"RdBu_r"`` on a light one. Otherwise, ``"hot"`` is
+        used.
 
         .. versionchanged:: 1.0
            The default changed from ``"hot"`` to ``None``.
@@ -213,9 +211,12 @@ def plot_circle_connectivity(
     if is_multivar:
         raise ValueError("Multivariate connectivity is not supported.")
     node_names, _ = _get_node_names_and_indices(con.names, node_aliases, indices, False)
-    picks = _handle_picks(picks, exclude, info, indices, False, selection)
-    # Keep one representative of each symmetric pair.
-    picks = np.asarray(picks, dtype=int)[~duplicate_cons_mask[picks]]
+    picks, duplicate_cons_mask = _handle_picks(
+        picks, exclude, info, indices, False, selection, duplicate_cons_mask
+    )
+    picked = np.zeros(len(data), dtype=bool)
+    picked[picks] = True
+    picks = np.flatnonzero(picked & ~duplicate_cons_mask)
     con_types = _get_connection_types(
         info, tuple(idx[picks] for idx in indices), is_symmetric=is_symmetric
     )
@@ -231,7 +232,7 @@ def plot_circle_connectivity(
             f"got {len(node_textcolors)}."
         )
 
-    if np.mean(to_rgb(facecolor)) < 0.5 and "berlin" in matplotlib.colormaps:
+    if np.mean(to_rgb(facecolor)) < 0.5:
         pos_neg_cmap = "berlin"
     else:
         pos_neg_cmap = "RdBu_r"

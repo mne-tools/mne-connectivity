@@ -363,7 +363,7 @@ def test_plot_circle_connectivity_colormap():
     # mixed signs: diverging colormap with limits symmetric around zero, with a dark
     # center on the default black background...
     _, ax = plot_circle_connectivity(con, show=False)
-    cmap = mpl.colormaps["berlin" if "berlin" in mpl.colormaps else "RdBu_r"]
+    cmap = mpl.colormaps["berlin"]
     want = cmap(np.array([0.625, 0.75, 0.0]))  # (value + 1) / 2
     np.testing.assert_allclose(_line_colors(ax), want)
 
@@ -388,6 +388,10 @@ def test_plot_circle_connectivity_colormap():
     with_diag = Connectivity(dense.ravel(), n_nodes=3, names=names, indices="all")
     _, ax = plot_circle_connectivity(with_diag, show=False)
     np.testing.assert_allclose(_line_colors(ax), cmap(np.array([0.625, 0.75, 0.0])))
+
+    # An explicit upper-triangle pick survives the mask, but only once.
+    _, ax = plot_circle_connectivity(with_diag, picks=[(0, 1), (0, 1)], show=False)
+    assert len(_line_colors(ax)) == 1
 
     # only the n_lines strongest connections are drawn, so weak values of the other
     # sign that are not drawn do not make the data count as two-sided

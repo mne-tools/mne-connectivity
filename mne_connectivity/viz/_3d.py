@@ -119,9 +119,12 @@ def plot_sensors_connectivity(
     )
     if is_multivar:
         raise ValueError("Multivariate connectivity is not supported.")
-    picks = _handle_picks(picks, exclude, info, indices, False, selection)
-    # Keep one representative of each symmetric pair.
-    picks = np.asarray(picks, dtype=int)[~duplicate_cons_mask[picks]]
+    picks, duplicate_cons_mask = _handle_picks(
+        picks, exclude, info, indices, False, selection, duplicate_cons_mask
+    )
+    picked = np.zeros(len(data), dtype=bool)
+    picked[picks] = True
+    picks = np.flatnonzero(picked & ~duplicate_cons_mask)
     con_types = _get_connection_types(
         info, tuple(idx[picks] for idx in indices), is_symmetric=is_symmetric
     )

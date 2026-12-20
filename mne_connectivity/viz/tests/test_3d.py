@@ -169,6 +169,11 @@ def test_select_sensor_connections(monkeypatch):
     assert_array_equal(np.sort([seeds, targets], axis=0).T, [[1, 3], [0, 2], [2, 3]])
     assert_array_equal(values, [0.9, 0.7, 0.4])
 
+    seeds, targets, _ = plot_sensors_connectivity(
+        all_to_all(dense), info=info, picks=[(0, 1), (0, 1)]
+    )
+    assert_array_equal([seeds, targets], [[0], [1]])
+
     # signed: rank by absolute value
     dense = np.zeros((4, 4))
     dense[1, 0] = dense[0, 1] = -0.9
