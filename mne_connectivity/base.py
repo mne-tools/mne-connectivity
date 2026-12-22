@@ -15,6 +15,7 @@ from mne.utils import (
     _validate_type,
     check_fname,
     copy_function_doc_to_method_doc,
+    object_diff,
     object_size,
     sizeof_fmt,
     verbose,
@@ -139,7 +140,7 @@ class EpochMixin:
         if events is not None and np.array(events).size != 0:
             events = _ensure_events(events)
         else:
-            events = np.empty((0, 3))
+            events = np.empty((0, 3), dtype=int)
 
         event_id = _check_event_id(event_id, events)
 
@@ -183,7 +184,11 @@ class EpochMixin:
         ----------
         epoch_conn : instance of EpochConnectivity or EpochTemporalConnectivity or EpochSpectralConnectivity or EpochSpectroTemporalConnectivity
             The connectivity container to append. Must be of the same type as the
-            current container instance.
+            current container instance. The number of epochs may differ, but all
+            other dimensions and their coordinates must match exactly. Channel
+            names and connection indices must match in order, and shared attributes
+            such as the connectivity method must agree. Events, metadata, spatial
+            patterns and filters, if present, must cover all epochs.
 
         Returns
         -------
@@ -196,21 +201,24 @@ class EpochMixin:
                 f"The type of the epoch connectivity to append is {type(epoch_conn)}, "
                 f"which does not match {type(self)}."
             )
-        if hasattr(self, "times"):
-            if not np.allclose(self.times, epoch_conn.times):
-                raise ValueError("Epochs must have same times")
-        if hasattr(self, "freqs"):
-            if not np.allclose(self.freqs, epoch_conn.freqs):
-                raise ValueError("Epochs must have same frequencies")
+        if self.dims != epoch_conn.dims:
+            raise ValueError("Epochs must have the same dimensions.")
+        blocks = (self, epoch_conn)
+        coord_dims = [
+            {name: coord.dims for name, coord in block.coords.items()}
+            for block in blocks
+        ]
+        if coord_dims[0] != coord_dims[1]:
+            raise ValueError("Epochs must have the same coordinates.")
+        diff = object_diff(self._shared_attrs(), epoch_conn._shared_attrs())
+        if diff:
+            raise ValueError(f"Epochs must have matching attributes: {diff}")
 
-        events = list(deepcopy(self.events))
-        event_id = deepcopy(self.event_id)
-        metadata = copy(self.metadata)
+        event_id = self.event_id.copy()
 
         # compare event_id
-        common_keys = list(set(event_id).intersection(set(epoch_conn.event_id)))
-        for key in common_keys:
-            if not event_id[key] == epoch_conn.event_id[key]:
+        for key in event_id.keys() & epoch_conn.event_id.keys():
+            if event_id[key] != epoch_conn.event_id[key]:
                 msg = (
                     "event_id values must be the same for identical keys "
                     'for all concatenated epochs. Key "{}" maps to {} in '
@@ -220,19 +228,90 @@ class EpochMixin:
                     msg.format(key, event_id[key], epoch_conn.event_id[key])
                 )
 
-        evs = epoch_conn.events.copy()
         if epoch_conn.n_epochs == 0:
             warn("Epoch Connectivity object to append was empty.")
-        event_id.update(epoch_conn.event_id)
-        events = np.concatenate((events, evs), axis=0)
-        metadata = pd.concat([metadata, epoch_conn.metadata])
+        sizes = [block.n_epochs for block in blocks]
+        for key in ("events", "metadata"):
+            counts = [len(getattr(block, key)) for block in blocks]
+            if any(counts) and counts != sizes:
+                raise ValueError(f"Expected {key} for all epochs or none.")
 
-        # now combine the xarray data, altered events and event ID
-        self._obj = xr.concat([self.xarray, epoch_conn.xarray], dim="epochs")
-        self._obj.attrs["events"] = events
-        self._obj.attrs["event_id"] = event_id
+        def is_positional(index):
+            return index.dtype.kind in "iu" and index.equals(pd.RangeIndex(len(index)))
+
+        event_id.update(epoch_conn.event_id)
+        events = np.concatenate((self.events, epoch_conn.events), axis=0)
+        frames = [block.metadata for block in blocks]
+        # MNE names the default index "index" when reading metadata from disk.
+        reset_index = all(
+            frame.index.name in (None, "index") and is_positional(frame.index)
+            for frame in frames
+        )
+        metadata = pd.concat(frames, ignore_index=reset_index)
+
+        # Spatial maps start with seed/target, then epochs.
+        maps = {}
+        for key in ("patterns", "filters"):
+            if all(block.attrs.get(key) is None for block in blocks):
+                continue
+            arrays = []
+            for block in blocks:
+                # Empty maps stored as lists lose their trailing dimensions.
+                if not block.n_epochs:
+                    continue
+                array = np.asarray(block.attrs.get(key))
+                if array.ndim < 2 or array.shape[1] != block.n_epochs:
+                    raise ValueError(f"Expected {key} for all epochs or none.")
+                arrays.append(array)
+            if arrays:
+                maps[key] = np.concatenate(arrays, axis=1).tolist()
+
+        # Renumber positional epochs, but preserve user-defined labels.
+        dim = "epochs"
+        if all(is_positional(block.xarray.get_index("epochs")) for block in blocks):
+            dim = xr.IndexVariable(
+                "epochs", pd.RangeIndex(sum(sizes)), attrs=self.coords["epochs"].attrs
+            )
+        # Do not let xarray align different non-epoch bins and fill gaps with NaN.
+        self._obj = xr.concat(
+            [self.xarray, epoch_conn.xarray],
+            dim=dim,
+            join="exact",
+            coords="minimal",
+            compat="equals",
+        )
+        self._obj.attrs.update(events=events, event_id=event_id, **maps)
+        self.selection = np.arange(len(events))
         self.metadata = metadata
         return self
+
+    def _shared_attrs(self):
+        """Get comparable attributes that must not vary across epochs."""
+        per_epoch = {"events", "event_id", "patterns", "filters"}
+        # HDF5 may return NumPy scalars and nested lists instead of tuples.
+        attrs = {
+            k: np.asarray(v) if np.isscalar(v) else v
+            for k, v in self.attrs.items()
+            if k not in per_epoch
+        }
+        if attrs.get("rank") is not None:
+            attrs["rank"] = np.asarray(attrs["rank"])
+        # A single PSI band loses its outer list on disk. Bands can be ragged.
+        bands = self.attrs.get("freqs_computed")
+        if self.method == "psi" and bands is not None:
+            if np.isscalar(bands) or (len(bands) and np.isscalar(bands[0])):
+                bands = [bands]
+            attrs["freqs_computed"] = [np.atleast_1d(band) for band in bands]
+        attrs["node_names"] = np.asarray(self.names)
+        if isinstance(self.indices, tuple):
+            if _check_if_multivariate_indices(self.indices):
+                # Ignore padding, but preserve channel order within each connection.
+                attrs["indices"] = tuple(
+                    [np.ma.compressed(row) for row in group] for group in self.indices
+                )
+            else:
+                attrs["indices"] = np.asarray(self.indices)
+        return attrs
 
     @fill_doc
     def combine_epochs(self, method="mean"):
@@ -643,7 +722,7 @@ class BaseConnectivity:
             dims = ["epochs"] + dims
         coords = dict()
         if self.is_epoched:
-            coords["epochs"] = list(range(data.shape[0]))
+            coords["epochs"] = np.arange(data.shape[0])
         coords["connections"] = list(range(self.n_connections))
         if "components" in kwargs:
             coords["components"] = kwargs.pop("components")
