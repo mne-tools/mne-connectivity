@@ -1,6 +1,7 @@
 .. _Adam Li: https://github.com/adam2392
 .. _Alex Rockhill: https://github.com/alexrockhill
 .. _Alexander Kroner: https://github.com/alexanderkroner
+.. _Ashish Simon Rattan: https://github.com/ashishsimonrattan
 .. _Britta Westner: https://github.com/britta-wstnr
 .. _Daniel McCloy: https://dan.mccloy.info
 .. _Don Yin: https://github.com/Don-Yin
