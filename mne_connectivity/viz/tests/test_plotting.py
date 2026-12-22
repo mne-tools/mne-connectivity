@@ -124,9 +124,8 @@ def make_con(
         names = [f"ch{ii}" for ii in range(n_nodes)]
 
     return klass(
-        data, *args, n_nodes=n_nodes, names=names, indices=indices, method=method,
-        **kwargs,
-    )  # fmt: skip
+        data, indices, *args, n_nodes=n_nodes, names=names, method=method, **kwargs
+    )
 
 
 def click_node(fig, circle_ax, node, n_nodes, button=1):
@@ -943,9 +942,9 @@ def test_plot_connectivity_errors(kind, kwargs, error, match):
         if kwargs.pop("complex", False):
             con = klass(
                 con.get_data("raveled") * 1j,
+                con.indices,
                 *args,
                 n_nodes=N_NODES,
-                indices=con.indices,
                 names=con.names,
             )
     if kwargs.pop("bad_info", False):
@@ -962,10 +961,10 @@ def test_plot_connectivity_epoched(kind):
     data = con.get_data("raveled")
     epoched = EPOCH_CLASSES[kind](
         np.stack([2 * data, 0 * data]),  # averages to the data of `con`
+        con.indices,
         *args,
         n_nodes=con.n_nodes,
         names=con.names,
-        indices=con.indices,
         method=con.method,
     )
 
