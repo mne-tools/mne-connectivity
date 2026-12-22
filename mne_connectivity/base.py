@@ -1573,6 +1573,22 @@ def _combine(
         )
 
     cls_kwargs = copy(con.attrs)
+    # Maps start with seed/target and have a channel axis before freqs/times.
+    map_axis = 1 if combine_dim == "epochs" else dim_axis + 2
+    for key in ("patterns", "filters"):
+        # Maps stored as lists lose all axes after the first empty dimension.
+        if cls_kwargs.get(key) is None or 0 in con.shape[:dim_axis]:
+            continue
+        maps = np.take(cls_kwargs[key], dim_indices, axis=map_axis)
+        cls_kwargs[key] = func(np.moveaxis(maps, map_axis, dim_axis))
+        expected_shape = maps.shape[:map_axis] + maps.shape[map_axis + 1 :]
+        shape = np.shape(cls_kwargs[key])
+        if shape != expected_shape:
+            raise RuntimeError(
+                f"`combine_{combine_dim}` got a method that resulted in {key} of shape "
+                f"{shape}, expected {expected_shape}. "
+                f"Reduce axis {dim_axis} for both the data and the spatial maps."
+            )
     cls_kwargs["names"] = cls_kwargs.pop("node_names")
     if "components" in con.dims:
         cls_kwargs["components"] = con.coords["components"].values.tolist()

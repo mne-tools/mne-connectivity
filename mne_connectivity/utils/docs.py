@@ -276,18 +276,22 @@ event_id : dict | None
 # Container methods
 combine_method_base = """
 method : ``'mean'`` | ``'median'`` | callable
-    How to aggregate the data across {}. If `callable`, must take a
-    :class:`NumPy array<numpy.ndarray>` of shape {} as input and return an array
-    collapsed over the {} dimension. Default is ``'mean'``.
+    How to aggregate the data across {}. Default is ``'mean'``.
+    For connectivity scores, a callable receives a :class:`NumPy array<numpy.ndarray>`
+    of shape {} and must collapse the {} dimension.
+    The same method is applied separately to the full multivariate patterns and
+    filters, if present. Non-empty maps have two extra dimensions. In a callable,
+    use the same non-negative axis index (``con.dims.index("{}")``) for all arrays.
+    Padded channels may contain only NaNs.
 """
 docdict["combine_method_epochs"] = combine_method_base.format(
-    "epochs", "``(n_epochs, ...)``", "epoch"
+    "epochs", "``(n_epochs, ...)``", "epoch", "epochs"
 )
 docdict["combine_method_freqs"] = combine_method_base.format(
-    "frequencies", "``(..., n_freqs, ...)``", "frequency"
+    "frequencies", "``(..., n_freqs, ...)``", "frequency", "freqs"
 )
 docdict["combine_method_times"] = combine_method_base.format(
-    "times", "``(..., n_times)``", "time"
+    "times", "``(..., n_times)``", "time", "times"
 )
 
 docdict["combine_fmin_fmax"] = """

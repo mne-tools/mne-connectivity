@@ -111,6 +111,26 @@ def _prep_correct_connectivity_input(
         extra_kwargs["lags"] = np.arange(3)
         correct_numpy_shape.append(3)
 
+    if n_components and indices is not None:
+        # Seed/target, [epoch,] connection, component, channel, [freq,] [time].
+        ch_axis = int(conn_cls.is_epoched) + 2
+        n_channels = max(len(node) for nodes in indices for node in nodes)
+        shape = (
+            2,
+            *correct_numpy_shape[:ch_axis],
+            n_channels,
+            *correct_numpy_shape[ch_axis:],
+        )
+        rng = np.random.default_rng(42)
+        for key in ("patterns", "filters"):
+            maps = rng.normal(size=shape)
+            # Move connection and channel next to seed/target to pad ragged nodes.
+            by_node = np.moveaxis(maps, (ch_axis - 1, ch_axis + 1), (1, 2))
+            for side, nodes in zip(by_node, indices):
+                for values, node in zip(side, nodes):
+                    values[len(node) :] = np.nan
+            extra_kwargs[key] = maps
+
     return correct_numpy_shape, extra_kwargs
 
 
@@ -848,6 +868,7 @@ def test_get_data_complex(indices, output, missing):
             (
                 SpectralConnectivity,
                 TemporalConnectivity,
+                SpectroTemporalConnectivity,
                 EpochConnectivity,
                 EpochSpectralConnectivity,
                 EpochTemporalConnectivity,
@@ -860,25 +881,28 @@ def test_get_data_complex(indices, output, missing):
     ],
 )
 @pytest.mark.parametrize(
-    "method", ["mean", "median", lambda x, axis: np.mean(x, axis=axis)]
+    "method",
+    # Normalizing by the global maximum detects per-channel calls.
+    ["mean", "median", lambda x, axis: np.mean(x, axis=axis) / np.nanmax(np.abs(x))],
 )
 def test_combine(conn_cls, n_components, method):
     """Test `combine_epochs/freqs/times` methods run correctly."""
     # Create connectivity container
-    n_epochs, n_nodes = 4, 3
+    n_epochs, n_nodes = 4, 5
+    indices = None
+    if n_components:
+        indices = ([[0, 1, 4], [0, 2]], [[2, 3], [1, 3, 4]])
     is_var_container = conn_cls in (VARConnectivity, EpochVARConnectivity)
     correct_numpy_shape, extra_kwargs = _prep_correct_connectivity_input(
         conn_cls,
         n_nodes=n_nodes,
-        tril=True if not is_var_container else False,
+        tril=not is_var_container,
+        indices=indices,
         n_epochs=n_epochs,
         n_components=n_components,
     )
     if not is_var_container:
-        indices = np.tril_indices(n_nodes, k=-1)
-        if n_components > 0:  # make indices into multivariate format
-            indices = ([[ind] for ind in indices[0]], [[ind] for ind in indices[1]])
-        extra_kwargs["indices"] = indices
+        extra_kwargs["indices"] = indices or np.tril_indices(n_nodes, k=-1)
     rng = np.random.default_rng(44)
     data = rng.random(correct_numpy_shape)
     con = conn_cls(data=data, n_nodes=n_nodes, **extra_kwargs)
@@ -903,13 +927,14 @@ def test_combine(conn_cls, n_components, method):
 
             # Combine data and check is correct
             combine_meth = getattr(con, f"combine_{dim}")
-            if isinstance(method, str):
-                method_func = partial(getattr(np, method), axis=dim_axis)
-                con_out = combine_meth(method, *args)
-            else:
-                method_func = partial(method, axis=dim_axis)
-                con_out = combine_meth(method_func, *args)
-            expected_out = method_func(np.take(data, dim_indices, axis=dim_axis))
+            reducer = getattr(np, method) if isinstance(method, str) else method
+            con_out = combine_meth(
+                method if isinstance(method, str) else partial(method, axis=dim_axis),
+                *args,
+            )
+            expected_out = reducer(
+                np.take(data, dim_indices, axis=dim_axis), axis=dim_axis
+            )
             assert_allclose(expected_out, con_out.get_data("raveled"))
 
             # Check attrs are correct
@@ -921,12 +946,66 @@ def test_combine(conn_cls, n_components, method):
             if dim == "times":
                 assert con_out.attrs["tmin"] == con.coords["times"][dim_indices[0]]
                 assert con_out.attrs["tmax"] == con.coords["times"][dim_indices[-1]]
-            for attr in con_out.attrs:
-                if attr not in ["fmin", "fmax", "tmin", "tmax", "n_epochs_used"]:
-                    if isinstance(con_out.attrs[attr], np.ndarray):
-                        assert_array_equal(con_out.attrs[attr], con.attrs[attr], attr)
-                    else:
-                        assert con_out.attrs[attr] == con.attrs[attr], attr
+            for attr in ("patterns", "filters"):
+                if attr in extra_kwargs:
+                    # Frequency and time axes count from the end in both arrays.
+                    map_axis = 1 if dim == "epochs" else dim_axis - data.ndim
+                    bins = np.take(extra_kwargs[attr], dim_indices, axis=map_axis)
+                    assert_allclose(con_out.attrs[attr], reducer(bins, axis=map_axis))
+            changed = {
+                "fmin",
+                "fmax",
+                "tmin",
+                "tmax",
+                "n_epochs_used",
+                "patterns",
+                "filters",
+            }
+            for attr in con_out.attrs.keys() - changed:
+                if isinstance(con_out.attrs[attr], np.ndarray):
+                    assert_array_equal(con_out.attrs[attr], con.attrs[attr], attr)
+                else:
+                    assert con_out.attrs[attr] == con.attrs[attr], attr
+
+
+@pytest.mark.parametrize(
+    "n_epochs, n_freqs, dim, shape, map_shape",
+    [
+        (0, 3, "freqs", (0, 1, 4), (2, 0)),
+        (0, 3, "times", (0, 1, 3), (2, 0)),
+        (2, 0, "times", (2, 1, 0), (2, 2, 1, 2, 0)),
+        (2, 0, "epochs", (1, 0, 4), (2, 1, 2, 0)),
+    ],
+)
+def test_combine_empty_dimensions(n_epochs, n_freqs, dim, shape, map_shape):
+    """Keep the correct map axes up to the first empty dimension."""
+    maps = np.empty((2, n_epochs, 1, 2, n_freqs, 4))
+    con = EpochSpectroTemporalConnectivity(
+        data=np.empty((n_epochs, 1, n_freqs, 4)),
+        n_nodes=4,
+        indices=([[0, 1]], [[2, 3]]),
+        freqs=np.arange(n_freqs),
+        times=np.arange(4),
+        patterns=maps,
+        filters=maps,
+    )
+    result = getattr(con, f"combine_{dim}")()
+    assert result.shape == shape
+    for key in ("patterns", "filters"):
+        assert np.shape(result.attrs[key]) == map_shape
+
+
+def test_combine_wrong_map_axis():
+    """Reducing the last axis works for scores but drops channels from the maps."""
+    con = TemporalConnectivity(
+        data=np.ones((1, 4)),
+        n_nodes=4,
+        indices=([[0, 1]], [[2, 3]]),
+        times=np.arange(4),
+        patterns=np.ones((2, 1, 2, 4)),
+    )
+    with pytest.raises(RuntimeError, match="patterns of shape"):
+        con.combine_times(partial(np.mean, axis=-1))
 
 
 @pytest.mark.parametrize(
