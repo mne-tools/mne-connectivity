@@ -28,9 +28,11 @@ First, you should [fork](https://help.github.com/en/github/getting-started-with-
 
 ### Install Python packages required to run tests
 Install the following packages for testing purposes, plus all optional MNE-connectivity
-dependencies to ensure you will be able to run all tests.
+dependencies to ensure you will be able to run all tests. The test dependencies are a
+[dependency group](https://packaging.python.org/en/latest/specifications/dependency-groups/),
+which needs pip 25.1 or newer.
 
-    $ pip install .[test]
+    $ pip install --group test
 
 ### Invoke pytest
 Now you can finally run the tests by running `pytest` in the
@@ -51,7 +53,7 @@ want for `--pdb`:
 The documentation can be built using sphinx. For that, please additionally
 install the following:
 
-    $ pip install .[doc]
+    $ pip install --group doc
 
 To build the documentation locally, one can run:
 
