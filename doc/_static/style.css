@@ -73,3 +73,100 @@ p.logo__title {
 .bd-page-width {
     max-width: 100rem;
 }
+/* ******************************************************* homepage wordmark */
+div.wordmark {
+    margin: 1rem auto 0;
+    max-width: 360px;
+    text-align: center;
+}
+img.wordmark-logo {
+    width: 100%;
+}
+p.wordmark-name {
+    margin: 0.4rem 0 0;
+    padding-left: 0.4em;  /* balance the letter spacing after the last letter */
+    color: var(--pst-color-text-muted);
+    font-size: 1.9rem;
+    font-weight: 300;
+    letter-spacing: 0.4em;
+    text-transform: uppercase;
+}
+/* ****************************************************** homepage what's new */
+a.whats-new-pill {
+    display: inline-block;
+    padding: 0.2rem 0.9rem;
+    border: 1px solid var(--pst-color-border);
+    border-radius: 999px;
+    font-size: 0.9rem;
+    text-decoration: none;
+}
+/* ******************************************************** homepage gallery */
+a.frontpage-gallery {
+    display: block;
+    position: relative;
+    height: 210px;
+    overflow: hidden;
+    border-radius: 0.75rem;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+    text-decoration: none;
+    transition: transform 300ms ease-out, box-shadow 300ms ease-out;
+}
+a.frontpage-gallery img.card-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 0;
+    background-color: #fff;  /* figures with transparent backgrounds, in dark mode */
+    transform: scale(1.02);
+    transition: transform 600ms ease-out;
+}
+.frontpage-gallery-caption {
+    position: absolute;
+    inset: auto 0 0 0;
+    padding: 2.5rem 1rem 0.75rem;
+    background: linear-gradient(
+        to top, rgba(6, 42, 50, 0.92), rgba(6, 42, 50, 0.6) 60%, transparent
+    );
+}
+p.frontpage-gallery-title {
+    margin: 0;
+    color: #fff;
+    font-size: 1.15rem;
+    font-weight: 600;
+}
+p.frontpage-gallery-text {
+    margin: 0;
+    max-height: 0;
+    opacity: 0;
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 0.85rem;
+    transition: max-height 300ms ease-out, opacity 300ms ease-out;
+}
+a.frontpage-gallery:hover,
+a.frontpage-gallery:focus-visible {
+    transform: translateY(-4px);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25);
+}
+a.frontpage-gallery:hover img.card-img,
+a.frontpage-gallery:focus-visible img.card-img {
+    transform: scale(1.1);
+}
+a.frontpage-gallery:hover p.frontpage-gallery-text,
+a.frontpage-gallery:focus-visible p.frontpage-gallery-text {
+    max-height: 4em;
+    opacity: 1;
+}
+/* touch screens have no hover, so always show the description there */
+@media (hover: none) {
+    p.frontpage-gallery-text {
+        max-height: 4em;
+        opacity: 1;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    a.frontpage-gallery,
+    a.frontpage-gallery img.card-img,
+    p.frontpage-gallery-text {
+        transition: none;
+    }
+}
