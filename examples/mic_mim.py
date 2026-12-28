@@ -210,15 +210,15 @@ plot_spectral_connectivity(mic, info=epochs.info)
 
 # compute average of patterns in desired frequency range
 fband = [13, 18]
-fband_idx = [mic.freqs.index(freq) for freq in fband]
+fband_mask = (mic.freqs >= fband[0]) & (mic.freqs <= fband[1])
 
 # patterns have shape [seeds/targets x cons x channels x freqs (x times)]
 patterns = np.array(mic.attrs["patterns"])
 seed_pattern = patterns[0, :, : len(seeds)]
 target_pattern = patterns[1, :, : len(targets)]
 # average across frequencies
-seed_pattern = np.mean(seed_pattern[0, :, fband_idx[0] : fband_idx[1] + 1], axis=1)
-target_pattern = np.mean(target_pattern[0, :, fband_idx[0] : fband_idx[1] + 1], axis=1)
+seed_pattern = np.mean(seed_pattern[0][:, fband_mask], axis=1)
+target_pattern = np.mean(target_pattern[0][:, fband_mask], axis=1)
 
 # store the patterns for plotting
 seed_info = epochs.copy().pick(seed_names).info
