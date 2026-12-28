@@ -262,12 +262,9 @@ vmax = np.nanmax(patterns)
 
 for axis, fband in zip(axes, fbands):
     # average across frequencies
-    seed_pattern_fband = np.mean(
-        seed_pattern[0, :, freqs.index(fband[0]) : freqs.index(fband[1]) + 1], axis=1
-    )
-    target_pattern_fband = np.mean(
-        target_pattern[0, :, freqs.index(fband[0]) : freqs.index(fband[1]) + 1], axis=1
-    )
+    fband_mask = (freqs >= fband[0]) & (freqs <= fband[1])
+    seed_pattern_fband = np.mean(seed_pattern[0][:, fband_mask], axis=1)
+    target_pattern_fband = np.mean(target_pattern[0][:, fband_mask], axis=1)
 
     # combine into a single array
     pattern_fband = np.concatenate((seed_pattern_fband, target_pattern_fband), axis=0)

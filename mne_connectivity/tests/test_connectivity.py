@@ -386,6 +386,47 @@ def test_var_connectivity_containers(conn_cls):
         assert conn.get_data(output).shape == tuple(dense_shape)
 
 
+@pytest.mark.parametrize(
+    "conn_cls, coord_names",
+    [
+        (SpectralConnectivity, ["freqs"]),
+        (EpochSpectralConnectivity, ["freqs"]),
+        (TemporalConnectivity, ["times"]),
+        (EpochTemporalConnectivity, ["times"]),
+        (SpectroTemporalConnectivity, ["freqs", "times"]),
+        (EpochSpectroTemporalConnectivity, ["freqs", "times"]),
+        (VARConnectivity, ["lags"]),
+        (EpochVARConnectivity, ["lags"]),
+    ],
+)
+def test_coordinate_attributes_are_arrays(conn_cls, coord_names, tmp_path):
+    """Test that freqs, times, and lags are returned as arrays (gh-513)."""
+    correct_numpy_shape, extra_kwargs = _prep_correct_connectivity_input(conn_cls)
+    for name in coord_names:  # non-integer values to make masking meaningful
+        extra_kwargs[name] = extra_kwargs[name] + 0.5
+    conn = conn_cls(data=np.ones(correct_numpy_shape), n_nodes=3, **extra_kwargs)
+
+    for name in coord_names:
+        values = getattr(conn, name)
+        assert isinstance(values, np.ndarray)
+        assert_array_equal(values, extra_kwargs[name])
+        # masking and boolean indexing work without converting to an array first
+        assert_array_equal(
+            values[values > 1], extra_kwargs[name][extra_kwargs[name] > 1]
+        )
+        # modifying the returned array does not modify the container
+        values[:] = -1
+        assert_array_equal(getattr(conn, name), extra_kwargs[name])
+
+    if find_spec("h5netcdf") is not None:  # arrays also returned after a round trip
+        fname = tmp_path / "connectivity.h5"
+        conn.save(fname)
+        new_conn = read_connectivity(fname)
+        for name in coord_names:
+            assert isinstance(getattr(new_conn, name), np.ndarray)
+            assert_array_equal(getattr(new_conn, name), extra_kwargs[name])
+
+
 def test_get_data_error_catch():
     """Test that bad calls are caught for get_data()."""
     n_nodes = 3

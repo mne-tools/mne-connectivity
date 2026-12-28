@@ -40,8 +40,13 @@ class SpectralMixin:
 
         If these are computed over a frequency band, it will be the median frequency of
         the frequency band.
+
+        Returns
+        -------
+        freqs : array, shape (n_freqs,)
+            A copy of the frequency points, so it can be masked or indexed directly.
         """
-        return self.xarray.coords.get("freqs").values.tolist()
+        return self.xarray.coords.get("freqs").to_numpy().copy()
 
     @fill_doc
     def combine_freqs(self, method="mean", fmin=None, fmax=None):
@@ -85,8 +90,14 @@ class TimeMixin:
 
     @property
     def times(self):
-        """The time points of the connectivity data."""
-        return self.xarray.coords.get("times").values.tolist()
+        """The time points of the connectivity data.
+
+        Returns
+        -------
+        times : array, shape (n_times,)
+            A copy of the time points, so it can be masked or indexed directly.
+        """
+        return self.xarray.coords.get("times").to_numpy().copy()
 
     @fill_doc
     def combine_times(self, method="mean", tmin=None, tmax=None):
@@ -319,8 +330,14 @@ class DynamicMixin:
 
     @property
     def lags(self):
-        """The lags of the VAR model."""
-        return self.xarray.coords.get("lags").values.tolist()
+        """The lags of the VAR model.
+
+        Returns
+        -------
+        lags : array, shape (n_lags,)
+            A copy of the lags, so it can be masked or indexed directly.
+        """
+        return self.xarray.coords.get("lags").to_numpy().copy()
 
     @property
     def is_stable(self):

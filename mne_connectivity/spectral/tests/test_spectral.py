@@ -470,7 +470,7 @@ def test_spectral_connectivity_epochs_spectrum_tfr_input(method, mode, spectra_a
             data=epochs, method=method, indices=indices, mode=mode, cwt_freqs=tfr_freqs
         )
         # spec_conn_epochs excludes freqs without at least 5 cycles, but not Spectrum
-        fstart = con.freqs.index(con_from_epochs.freqs[0])
+        fstart = np.flatnonzero(con.freqs == con_from_epochs.freqs[0])[0]
         assert_allclose(
             np.abs(con.get_data()[:, fstart:]), np.abs(con_from_epochs.get_data())
         )
