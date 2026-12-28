@@ -277,12 +277,10 @@ event_id : dict | None
 combine_method_base = """
 method : ``'mean'`` | ``'median'`` | callable
     How to aggregate the data across {}. Default is ``'mean'``.
-    For connectivity scores, a callable receives a :class:`NumPy array<numpy.ndarray>`
-    of shape {} and must collapse the {} dimension.
-    The same method is applied separately to the full multivariate patterns and
-    filters, if present. Non-empty maps have two extra dimensions. In a callable,
-    use the same non-negative axis index (``con.dims.index("{}")``) for all arrays.
-    Padded channels may contain only NaNs.
+    A callable receives the connectivity scores as a :class:`NumPy array<numpy.ndarray>`
+    of shape {} and must collapse the {} dimension. The same method is applied to
+    multivariate ``filters`` and ``patterns``, if present. Use the same axis index
+    for all arrays: ``con.dims.index("{}")``.
 """
 docdict["combine_method_epochs"] = combine_method_base.format(
     "epochs", "``(n_epochs, ...)``", "epoch", "epochs"
@@ -326,7 +324,9 @@ docdict["combine_out_times"] = combine_out_base.format(
     "time",
 )
 
-docdict["combine_median_note"] = """
+docdict["combine_notes"] = """
+In multivariate filters and patterns, padded channels may contain only NaNs.
+
 Passing in ``np.median`` is considered unsafe for complex data. Pass the string
 ``"median"`` instead to compute the *marginal* median (i.e., the median of the
 real and imaginary components separately). See discussion here:

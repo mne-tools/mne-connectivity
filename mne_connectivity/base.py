@@ -54,7 +54,7 @@ class SpectralMixin:
 
         Notes
         -----
-        %(combine_median_note)s
+        %(combine_notes)s
         """
         data, fmin, fmax, cls_kwargs = _combine(
             self, method=method, vmin=fmin, vmax=fmax, combine_dim="freqs"
@@ -99,7 +99,7 @@ class TimeMixin:
 
         Notes
         -----
-        %(combine_median_note)s
+        %(combine_notes)s
         """
         data, tmin, tmax, cls_kwargs = _combine(
             self, method=method, vmin=tmin, vmax=tmax, combine_dim="times"
@@ -244,7 +244,7 @@ class EpochMixin:
 
         Notes
         -----
-        %(combine_median_note)s
+        %(combine_notes)s
         """
         data, _, _, cls_kwargs = _combine(
             self, method=method, vmin=None, vmax=None, combine_dim="epochs"

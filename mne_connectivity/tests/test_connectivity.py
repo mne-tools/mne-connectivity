@@ -920,14 +920,15 @@ def test_combine(conn_cls, n_components, method):
 
             # Combine data and check is correct
             combine_meth = getattr(con, f"combine_{dim}")
-            reducer = getattr(np, method) if isinstance(method, str) else method
-            con_out = combine_meth(
-                method if isinstance(method, str) else partial(method, axis=dim_axis),
-                *args,
-            )
-            expected_out = reducer(
-                np.take(data, dim_indices, axis=dim_axis), axis=dim_axis
-            )
+            if isinstance(method, str):
+                reducer = getattr(np, method)
+                combine_arg = method
+            else:
+                reducer = method
+                combine_arg = partial(method, axis=dim_axis)
+            con_out = combine_meth(combine_arg, *args)
+            bins = np.take(data, dim_indices, axis=dim_axis)
+            expected_out = reducer(bins, axis=dim_axis)
             assert_allclose(expected_out, con_out.get_data("raveled"))
 
             # Check attrs are correct
@@ -939,26 +940,19 @@ def test_combine(conn_cls, n_components, method):
             if dim == "times":
                 assert con_out.attrs["tmin"] == con.coords["times"][dim_indices[0]]
                 assert con_out.attrs["tmax"] == con.coords["times"][dim_indices[-1]]
-            for attr in ("patterns", "filters"):
-                if attr in extra_kwargs:
+            if n_components:
+                assert {"patterns", "filters"} <= con_out.attrs.keys()
+            for attr, value in con_out.attrs.items():
+                if attr in ("patterns", "filters"):
                     # Frequency and time axes count from the end in both arrays.
                     map_axis = 1 if dim == "epochs" else dim_axis - data.ndim
                     bins = np.take(extra_kwargs[attr], dim_indices, axis=map_axis)
-                    assert_allclose(con_out.attrs[attr], reducer(bins, axis=map_axis))
-            changed = {
-                "fmin",
-                "fmax",
-                "tmin",
-                "tmax",
-                "n_epochs_used",
-                "patterns",
-                "filters",
-            }
-            for attr in con_out.attrs.keys() - changed:
-                if isinstance(con_out.attrs[attr], np.ndarray):
-                    assert_array_equal(con_out.attrs[attr], con.attrs[attr], attr)
-                else:
-                    assert con_out.attrs[attr] == con.attrs[attr], attr
+                    assert_allclose(value, reducer(bins, axis=map_axis))
+                elif attr not in ("fmin", "fmax", "tmin", "tmax", "n_epochs_used"):
+                    if isinstance(value, np.ndarray):
+                        assert_array_equal(value, con.attrs[attr], attr)
+                    else:
+                        assert value == con.attrs[attr], attr
 
 
 @pytest.mark.parametrize(
@@ -986,19 +980,6 @@ def test_combine_empty_dimensions(n_epochs, n_freqs, dim, shape, map_shape):
     assert result.shape == shape
     for key in ("patterns", "filters"):
         assert np.shape(result.attrs[key]) == map_shape
-
-
-def test_combine_wrong_map_axis():
-    """Reducing the last axis works for scores but drops channels from the maps."""
-    con = TemporalConnectivity(
-        data=np.ones((1, 4)),
-        n_nodes=4,
-        indices=([[0, 1]], [[2, 3]]),
-        times=np.arange(4),
-        patterns=np.ones((2, 1, 2, 4)),
-    )
-    with pytest.raises(RuntimeError, match="patterns of shape"):
-        con.combine_times(partial(np.mean, axis=-1))
 
 
 @pytest.mark.parametrize(
@@ -1044,6 +1025,18 @@ def test_combine_errors(conn_cls, aggr_dim):
         match=f"`combine_{aggr_dim}` got a method that resulted in data of shape",
     ):
         combine_meth(bad_callable)
+
+    if aggr_dim == "times":
+        # The last axis is time for scores but channels for the reordered maps.
+        con = TemporalConnectivity(
+            data=np.ones((1, 4)),
+            n_nodes=4,
+            indices=([[0, 1]], [[2, 3]]),
+            times=np.arange(4),
+            patterns=np.ones((2, 1, 2, 4)),
+        )
+        with pytest.raises(RuntimeError, match="patterns of shape"):
+            con.combine_times(partial(np.mean, axis=-1))
 
     # Check combining over non-abs data for coherency-based methods warns
     for con_method in ["cohy", "imcoh", "cacoh", "mic"]:
