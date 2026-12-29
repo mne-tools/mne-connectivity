@@ -430,3 +430,41 @@ def test_dynamic_mixin_errors():
     # ... for companion matrix
     with pytest.warns(UserWarning, match=expected_warning):
         non_var.companion
+
+
+@pytest.mark.parametrize("model", ["dynamic", "avg-epochs"])
+def test_var_picks(model):
+    """Fit the selected system in the requested order, including explicit bads."""
+    data = np.random.default_rng(42).standard_normal((3, 4, 256))
+    data[:, 1, 1:] += 0.8 * data[:, 3, :-1]
+    names = ["Fp1", "C3", "Fp2", "C4"]
+    info = create_info(names, 128, "eeg")
+    info["bads"] = ["C3"]
+    epochs = EpochsArray(data, info)
+    expected = vector_auto_regression(data[:, [3, 1]], model=model, lags=2)
+    for source, picks in [(epochs, ["C4", "C3"]), (data, [3, 1])]:
+        result = vector_auto_regression(
+            source,
+            picks=picks,
+            model=model,
+            lags=2,
+            names=names if source is data else None,
+        )
+        assert result.names == ["C4", "C3"]
+        assert result.n_nodes == 2
+        assert_array_almost_equal(result.get_data(), expected.get_data())
+    assert vector_auto_regression(epochs, picks="eeg", model=model).names == [
+        "Fp1",
+        "Fp2",
+        "C4",
+    ]
+    assert epochs.ch_names == names
+
+
+def test_var_array_picks():
+    """Keep original array channel numbers and reject duplicate channels."""
+    data = np.random.default_rng(42).standard_normal((2, 4, 64))
+    result = vector_auto_regression(data, picks=slice(3, 0, -2))
+    assert result.names == ["3", "1"]
+    with pytest.raises(ValueError, match="distinct"):
+        vector_auto_regression(data, picks=[1, 1])

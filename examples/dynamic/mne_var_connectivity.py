@@ -119,6 +119,11 @@ print(epochs.events)
 
 conn = vector_auto_regression(data=epochs, times=times, names=ch_names)
 
+# To fit a smaller system, select the channels before estimating the model.
+# This can give different coefficients than slicing an all-channel fit.
+subset = vector_auto_regression(epochs, picks=ch_names[:2])
+print(subset.names)
+
 # this returns a connectivity structure over time
 print(conn)
 

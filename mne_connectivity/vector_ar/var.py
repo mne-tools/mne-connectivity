@@ -22,6 +22,8 @@ def vector_auto_regression(
     model="dynamic",
     n_jobs=1,
     verbose=None,
+    *,
+    picks=None,
 ):
     r"""Compute vector auto-regressive (VAR) model.
 
@@ -50,6 +52,14 @@ def vector_auto_regression(
         Notes.
     %(n_jobs)s
     %(verbose)s
+    picks : str | array_like | slice | None
+        Channels to model, in the requested order. Use indices or a slice for
+        arrays. Epochs also support channel names and types. Explicit names or
+        indices include bad channels. By default, bads are excluded from fitting
+        but retain zero coefficients in the full result. With explicit picks,
+        only the selected channels are returned.
+
+        .. versionadded:: 1.0
 
     Returns
     -------
@@ -107,12 +117,13 @@ def vector_auto_regression(
     """  # noqa: E501
     _check_option("model", model, ["avg-epochs", "dynamic"])
 
-    picks = None
+    explicit = picks is not None
     events = None
     event_id = None
     if isinstance(data, BaseEpochs):
-        # Find good channels
-        picks = _picks_to_idx(data.info, picks="all", exclude="bads")
+        picks = _picks_to_idx(data.info, picks, none="all", exclude="bads")
+        if explicit and names is None:
+            names = data.ch_names
 
         events = data.events
         event_id = data.event_id
@@ -140,7 +151,14 @@ def vector_auto_regression(
     # 1. determine shape of the window of data
     n_epochs, n_nodes, _ = data.shape
 
-    # Get good channels
+    if explicit:
+        picks = _picks_to_idx(n_nodes, picks)
+        if len(np.unique(picks)) != len(picks):
+            raise ValueError("picks must select distinct channels")
+        if names is None:
+            names = list(map(str, range(n_nodes)))
+        names = [names[idx] for idx in picks]
+        n_nodes = len(picks)
     if picks is not None:
         data = data[:, picks]
 

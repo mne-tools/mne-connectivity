@@ -117,6 +117,8 @@ def bp_gen(label_ts):
         yield mne.filter.filter_data(ts, sfreq, 14, 30)
 
 
+# For just the first two pairs with seed 0, pass indices=([0, 0], [1, 2]).
+# The compact result then has one column per requested pair.
 corr_obj = envelope_correlation(bp_gen(label_ts), orthogonalize="pairwise")
 corr = corr_obj.combine_epochs("mean").get_data(output="dense")
 
