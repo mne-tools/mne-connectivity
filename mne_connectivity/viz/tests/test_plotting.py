@@ -180,6 +180,24 @@ def test_plot_matrix_connectivity():
     assert ax.get_xlim() == (-0.5, N_NODES - 0.5)
     assert ax.get_ylim() == (N_NODES - 0.5, -0.5)
 
+    # A single self-connection should fill the whole cell.
+    single = make_con("matrix", indices="all", n_nodes=1)
+    ax = plot_connectivity(single, show=False).axes[0]
+    assert ax.images
+    for image in ax.images:
+        assert_allclose(image.get_extent(), (-0.5, 0.5, -0.5, 0.5))
+    for ticks in (ax.get_xticks(), ax.get_yticks()):
+        assert_allclose(ticks[np.abs(ticks) <= 0.5], [0])
+
+    # With only mirrored connections selected, no figure needs color limits.
+    def unexpected_vmin(data):
+        pytest.fail("No color limits should be computed for an empty plot")
+
+    figs = plot_connectivity(
+        con, picks=[0], selection="seeds", vmin=unexpected_vmin, show=False
+    )
+    assert figs == []
+
     # Check square matrix also plotted when picking subset of nodes
     picks = (1,)
     indices = np.unravel_index(np.arange(N_NODES**2), (N_NODES, N_NODES))
@@ -334,6 +352,7 @@ def test_plot_matrix_connectivity_click():
     fig.canvas.draw()
     ax = fig.axes[0]
     assert len(ax.texts) == 0
+    assert ax.format_xdata(0.1) and ax.format_ydata(0.2)
 
     _fake_click(fig, ax, (1.0, 2.0), xform="data")
     assert [text.get_text() for text in ax.texts] == ["ch2\n~\nch1"]
@@ -353,6 +372,18 @@ def test_plot_matrix_connectivity_click():
     _fake_click(fig, fig.axes[1], (0.5, 0.5))
     _fake_click(fig, ax, (N_NODES + 1.0, 0.0), xform="data")
     assert len(ax.texts) == 0
+
+    # Non-consecutive nodes: the lower-left cell is still seed 3, target 1.
+    for mode, labels in (("ticks", ["1", "3"]), ("names", ["ch1", "ch3"])):
+        fig = plot_connectivity(con, picks=[(3, 1)], node_labels=mode, show=False)
+        fig.canvas.draw()
+        ax = fig.axes[0]
+        _fake_click(fig, ax, (0.25, 0.25), xform="ax")
+        assert [text.get_text() for text in ax.texts] == ["ch3\n~\nch1"]
+        for ticks in (ax.get_xticklabels(), ax.get_yticklabels()):
+            assert [tick.get_text() for tick in ticks if tick.get_text()] == labels
+        if mode == "ticks":
+            assert (ax.format_xdata(0.1), ax.format_ydata(0.9)) == ("1", "3")
 
 
 @pytest.mark.parametrize("kind", LINE_KINDS)
@@ -739,6 +770,10 @@ def test_plot_connectivity_channel_types(kind, info):
     axes = [fig.axes[0] for fig in figs]
     assert len(figs) == len(axes) == len(types)
     assert [ax.get_title().split(" | ")[0] for ax in axes] == types
+    if kind == "matrix":
+        # Gradiometer seeds and EEG targets occupy the lower-left block.
+        matrix = axes[1].images[0].get_array()
+        assert_allclose(matrix[2:, :2].filled(np.nan), con.get_data("dense")[2:, :2])
 
     # dropping a bad EEG channel leaves only one EEG node, so no EEG ~ EEG figure
     info["bads"] = ["e1"]
