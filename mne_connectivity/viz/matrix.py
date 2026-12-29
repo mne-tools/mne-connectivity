@@ -1,3 +1,4 @@
+from functools import partial
 from weakref import WeakKeyDictionary
 
 import mne
@@ -121,7 +122,6 @@ def plot_connectivity(
         picks, exclude, ch_info, indices, is_multivar, selection, duplicate_cons_mask
     )
     data = data[picks]
-    indices = (indices[0][picks], indices[1][picks])
     node_indices = (node_indices[0][picks], node_indices[1][picks])
     duplicate_cons_mask = duplicate_cons_mask[picks]
     con_info = pick_info(con_info, picks)
@@ -130,33 +130,40 @@ def plot_connectivity(
     con_types = con_info["temp"]["con_types"]
     figs = []
     for con_type in np.unique(con_types):
-        # Prepare connectivity info for plotting
         type_mask = con_types == con_type
+        if duplicate_cons_mask[type_mask].all():
+            continue
+
+        # All connection types and components share the same color scale.
+        if not figs:
+            vmin, vmax = _setup_vmin_vmax(data=data, vmin=vmin, vmax=vmax)
+            cmap = _setup_cmap(cmap=cmap, vmin=vmin, vmax=vmax)
+            if cnorm is None:
+                cnorm = Normalize(vmin=vmin, vmax=vmax)
+
+        type_data = data[type_mask]
         type_node_indices = tuple(idcs[type_mask] for idcs in node_indices)
         type_node_indices_unique = np.unique(type_node_indices)
         type_node_names = [node_names[idx] for idx in type_node_indices_unique]
         type_n_nodes = type_node_indices_unique.size
+        positions = np.arange(type_n_nodes)
         type_node_pos = {
             node_idx: pos for pos, node_idx in enumerate(type_node_indices_unique)
         }
 
-        type_duplicate_cons_mask = duplicate_cons_mask[type_mask]
-        if all(type_duplicate_cons_mask):
-            continue  # skip if all connections for this type are duplicates
-
-        # Colormap handling
-        vmin, vmax = _setup_vmin_vmax(data=data, vmin=vmin, vmax=vmax)
-        cmap = _setup_cmap(cmap=cmap, vmin=vmin, vmax=vmax)
-        if cnorm is None:
-            cnorm = Normalize(vmin=vmin, vmax=vmax)
+        formatter = None
+        if node_labels == "ticks" and not np.array_equal(
+            positions, type_node_indices_unique
+        ):
+            formatter = partial(_format_node_index, nodes=type_node_indices_unique)
 
         # Plot data for each component separately
-        for comp_idx in range(data.shape[1]):
+        for comp_idx in range(type_data.shape[1]):
             # Make data square for plotting
             square_matrix = np.full((type_n_nodes, type_n_nodes), np.nan)
             for con_idx, (seed_idx, target_idx) in enumerate(zip(*type_node_indices)):
                 square_matrix[type_node_pos[seed_idx], type_node_pos[target_idx]] = (
-                    data[con_idx, comp_idx]
+                    type_data[con_idx, comp_idx]
                 )
 
             # Create figure and axis
@@ -164,13 +171,11 @@ def plot_connectivity(
                 1, 1, figsize=(6, 6), facecolor="w", layout="constrained"
             )
 
-            min_node_idx = min(type_node_indices[0].min(), type_node_indices[1].min())
-            max_node_idx = max(type_node_indices[0].max(), type_node_indices[1].max())
             img, _ = _plot_masked_image(
                 ax=ax,
                 data=square_matrix,
-                times=np.arange(min_node_idx, max_node_idx + 1),
-                yvals=np.arange(min_node_idx, max_node_idx + 1),
+                times=positions,
+                yvals=positions,
                 cmap=cmap,
                 vmin=vmin,
                 vmax=vmax,
@@ -181,6 +186,10 @@ def plot_connectivity(
                 yscale="linear",
                 cnorm=cnorm,
             )
+            if type_n_nodes == 1:
+                # _plot_masked_image gives a single time point a width of 0.2.
+                for image in ax.images:
+                    image.set_extent((-0.5, 0.5, -0.5, 0.5))
             ax.set_box_aspect(1)
             if colorbar:
                 cbar = fig.colorbar(img, ax=ax, shrink=0.6, label="Connectivity (A.U.)")
@@ -193,18 +202,18 @@ def plot_connectivity(
             ax.set_xlabel("Targets")
             ax.set_ylabel("Seeds")
             if node_labels == "names":
-                ax.set_xticks(np.arange(type_n_nodes))
-                ax.set_yticks(np.arange(type_n_nodes))
-                ax.set_xticklabels(type_node_names, rotation=45)
-                ax.set_yticklabels(type_node_names)
-            if node_labels is None:
+                ax.set_xticks(positions, type_node_names, rotation=45)
+                ax.set_yticks(positions, type_node_names)
+            elif node_labels is None:
                 ax.set_xticks([])
                 ax.set_yticks([])
             else:  # node_labels == "ticks"
-                ax.xaxis.set_major_locator(MaxNLocator(integer=True))
-                ax.yaxis.set_major_locator(MaxNLocator(integer=True))
-            ax.set_xlim(min_node_idx - 0.5, max_node_idx + 0.5)
-            ax.set_ylim(max_node_idx + 0.5, min_node_idx - 0.5)
+                for axis in (ax.xaxis, ax.yaxis):
+                    axis.set_major_locator(MaxNLocator(integer=True, min_n_ticks=1))
+                    if formatter is not None:
+                        axis.set_major_formatter(formatter)
+            ax.set_xlim(-0.5, type_n_nodes - 0.5)
+            ax.set_ylim(type_n_nodes - 0.5, -0.5)
 
             def callback(event, ax=ax, fig=fig, node_names=type_node_names):
                 _plot_connectivity_matrix_onclick(event, ax, fig, node_names)
@@ -218,6 +227,14 @@ def plot_connectivity(
     if len(figs) == 1:
         return figs[0]
     return figs
+
+
+def _format_node_index(x, pos, *, nodes):
+    """Show the original node index at ticks and under the cursor (pos=None)."""
+    idx = int(np.floor(x + 0.5))
+    if 0 <= idx < len(nodes) and (pos is None or x == idx):
+        return str(nodes[idx])
+    return ""
 
 
 _MATRIX_ANNOTATIONS = WeakKeyDictionary()
