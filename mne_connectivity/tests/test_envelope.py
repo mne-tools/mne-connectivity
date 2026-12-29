@@ -218,3 +218,47 @@ def test_symmetric_orth(ndim, generator):
     Z_bad[0] = Z[1] + Z[2]
     with pytest.warns(RuntimeWarning, match="rank deficient"):
         symmetric_orth(Z_bad)
+
+
+@pytest.mark.parametrize("orthogonalize", [False, "pairwise"])
+@pytest.mark.parametrize("log, absolute", [(False, True), (True, False)])
+def test_envelope_indices(orthogonalize, log, absolute):
+    """Compare requested pairs with the full symmetric estimate."""
+    data = np.random.default_rng(42).standard_normal((3, 5, 128))
+    info = create_info(5, 128, "eeg")
+    info["bads"] = ["1"]
+    indices = ([3, 1, 4], [1, 3, 1])
+    kwargs = dict(orthogonalize=orthogonalize, log=log, absolute=absolute)
+    full = envelope_correlation(data, **kwargs).get_data()
+    for source in (EpochsArray(data, info), iter(hilbert(data))):
+        result = envelope_correlation(source, indices=indices, **kwargs)
+        assert result.n_nodes == 5
+        assert_array_equal(result.indices, indices)
+        assert_allclose(
+            result.get_data(output="raveled"), full[:, *indices], atol=1e-12
+        )
+
+
+def test_envelope_invalid_indices():
+    """Reject invalid pair specifications."""
+    data = np.ones((1, 3, 64))
+    for indices in (([0], [3]), ([], []), ([0], [1, 2]), ([0.5], [1])):
+        with pytest.raises(ValueError, match="indices"):
+            envelope_correlation(data, indices=indices)
+
+
+def test_envelope_modulated_signals():
+    """Resolve shared and independent amplitude envelopes on distinct carriers."""
+    t = np.arange(512) / 128
+    modulation = 1 + 0.3 * np.cos(2 * np.pi * t)
+    signals = np.array(
+        [
+            modulation * np.sin(2 * np.pi * 12 * t),
+            modulation * np.cos(2 * np.pi * 18 * t),
+            (1 + 0.3 * np.cos(4 * np.pi * t)) * np.cos(2 * np.pi * 22 * t),
+        ]
+    )
+    result = envelope_correlation(
+        signals[None], indices=([0, 0], [1, 2]), orthogonalize=False
+    )
+    assert_allclose(result.get_data(), [[1, 0]], atol=1e-12)

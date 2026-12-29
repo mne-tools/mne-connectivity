@@ -14,14 +14,22 @@ from mne.source_estimate import _BaseSourceEstimate
 from mne.utils import _check_option, _ensure_int, _validate_type, logger, verbose, warn
 
 from .base import EpochConnectivity
-from .utils import _correct_signs
+from .utils import _check_indices, _correct_signs, fill_doc
 
 
 @verbose
+@fill_doc
 def envelope_correlation(
-    data, names=None, orthogonalize="pairwise", log=False, absolute=True, verbose=None
+    data,
+    names=None,
+    orthogonalize="pairwise",
+    log=False,
+    absolute=True,
+    verbose=None,
+    *,
+    indices=None,
 ):
-    """Compute the envelope correlation between all signals.
+    """Compute the envelope correlation between signals.
 
     Parameters
     ----------
@@ -46,12 +54,18 @@ def envelope_correlation(
         before making each epoch's correlation matrix symmetric (and thus before
         combining matrices across epochs). Only used when ``orthogonalize='pairwise'``.
     %(verbose)s
+    indices : tuple of array_like | None
+        Two equally long sequences of channel indices, one entry per pair.
+        Explicit pairs include channels marked bad. By default, compute all
+        pairs of good channels and return zeros for pairs involving bads.
+
+        .. versionadded:: 1.0
 
     Returns
     -------
     corr : instance of EpochConnectivity
-        The pairwise orthogonal envelope correlations. The lower-triangular part of the
-        full matrix is returned.
+        The pairwise orthogonal envelope correlations. By default, the lower triangle
+        is stored. Explicit pairs are returned in the requested order.
 
     See Also
     --------
@@ -59,6 +73,8 @@ def envelope_correlation(
 
     Notes
     -----
+    %(tuple_bivar_indices_note)s
+
     This function computes the power envelope correlation between orthogonalized signals
     :footcite:`HippEtAl2012,KhanEtAl2018`.
 
@@ -81,8 +97,8 @@ def envelope_correlation(
     events = None
     event_id = None
     if isinstance(data, BaseEpochs):
-        # Find good channels
-        picks = _picks_to_idx(data.info, picks="all", exclude="bads")
+        if indices is None:
+            picks = _picks_to_idx(data.info, picks="all", exclude="bads")
 
         names = data.ch_names
         events = data.events
@@ -117,15 +133,31 @@ def envelope_correlation(
             raise ValueError(
                 f"Each entry in data must be 2D, got shape {epoch_data.shape}"
             )
-        n_nodes, n_times = epoch_data.shape
-        if ei > 0 and n_nodes != corrs[0].shape[0]:
+        n_signals, n_times = epoch_data.shape
+        if ei == 0:
+            n_nodes = n_signals
+            if indices is not None:
+                pairs = np.asarray(_check_indices(indices))
+                if pairs.size == 0 or pairs.dtype.kind not in "iu":
+                    raise ValueError("indices must contain non-empty integer arrays")
+                if np.any(pairs < 0) or np.any(pairs >= n_nodes):
+                    raise ValueError("Channel indices are out of bounds")
+                indices = tuple(pairs.astype(int))
+                picks = np.unique(pairs)
+                # Pairwise orthogonalization needs both orientations.
+                seeds, targets = np.searchsorted(picks, pairs)
+                if orthogonalize:
+                    seeds, targets = np.r_[seeds, targets], np.r_[targets, seeds]
+                groups = {}
+                for pos, seed in enumerate(seeds):
+                    groups.setdefault(seed, []).append(pos)
+            elif picks is None:
+                picks = np.arange(n_nodes)
+        elif n_signals != n_nodes:
             raise ValueError(
-                f"n_nodes mismatch between data[0] and data[{ei}], got {n_nodes} and "
-                f"{corrs[0].shape[0]}"
+                f"n_nodes mismatch between data[0] and data[{ei}], got {n_signals} and "
+                f"{n_nodes}"
             )
-        # pick only good channels
-        if picks is None:
-            picks = np.arange(n_nodes)
         epoch_data = epoch_data[picks]
 
         # Get the complex envelope (allowing complex inputs allows people
@@ -151,20 +183,32 @@ def envelope_correlation(
         # compute variances using linalg.norm (square, sum, sqrt) since mean=0
         data_mag_std = np.linalg.norm(data_mag_nomean, axis=-1)
         data_mag_std[data_mag_std == 0] = 1
-        corr = np.empty((n_nodes, n_nodes))
+        if indices is None:
+            corr = np.zeros((n_nodes, n_nodes))
+        else:
+            corr = np.empty(len(seeds))
 
         # loop over each signal in this specific epoch
         # which is now (n_signals, n_times) and compute envelope
-        for li, label_data in enumerate(epoch_data):
+        for li in range(len(picks)) if indices is None else groups:
+            label_data = epoch_data[li]
+            if indices is None:
+                dest = (picks[li], picks)
+                other = slice(None)
+                diagonal = li
+            else:
+                dest = groups[li]
+                other = targets[dest]
+                diagonal = other == li
             if orthogonalize is False:  # the new code
                 label_data_orth = data_mag[li]
                 label_data_orth_std = data_mag_std[li]
             else:
-                label_data_orth = (label_data * data_conj_scaled).imag
+                label_data_orth = (label_data * data_conj_scaled[other]).imag
                 np.abs(label_data_orth, out=label_data_orth)
                 # protect against invalid value -- this will be zero
                 # after (log and) mean subtraction
-                label_data_orth[li] = 1.0
+                label_data_orth[diagonal] = 1.0
                 if log:
                     label_data_orth *= label_data_orth
                     np.log(label_data_orth, out=label_data_orth)
@@ -173,14 +217,17 @@ def envelope_correlation(
                 label_data_orth_std[label_data_orth_std == 0] = 1
 
             # correlation is dot product divided by variances
-            corr[picks[li], picks] = np.sum(label_data_orth * data_mag_nomean, axis=1)
-            corr[picks[li], picks] /= data_mag_std
-            corr[picks[li], picks] /= label_data_orth_std
+            corr[dest] = np.sum(label_data_orth * data_mag_nomean[other], axis=1)
+            corr[dest] /= data_mag_std[other]
+            corr[dest] /= label_data_orth_std
         if orthogonalize:
             # Make it symmetric (it isn't at this point)
             if absolute:
                 corr = np.abs(corr)
-            corr = (corr.T + corr) / 2.0
+            if indices is None:
+                corr = (corr.T + corr) / 2.0
+            else:
+                corr = corr.reshape(2, -1).mean(axis=0)
 
         corrs.append(corr)
         del corr
@@ -188,20 +235,17 @@ def envelope_correlation(
     if n_nodes is None:
         raise RuntimeError("Passing in empty epochs object is not allowed.")
 
-    # ravel from 2D connectivity into 1D array
-    # over all epochs
-    corr = np.array([_corr.flatten() for _corr in corrs])
-
-    # only get the lower-triangular indices
-    tril_inds = np.tril_indices(n_nodes, k=-1)
-    raveled_tril_inds = np.ravel_multi_index(tril_inds, dims=(n_nodes, n_nodes))
-    corr = corr[:, raveled_tril_inds]
+    corr = np.asarray(corrs)
+    if indices is None:
+        rows, cols = np.tril_indices(n_nodes, k=-1)
+        corr = corr[:, rows, cols]
+        indices = "lower"
 
     conn = EpochConnectivity(
         data=corr,
         names=names,
         method="env_corr_orth" if orthogonalize else "env_corr",
-        indices="lower",
+        indices=indices,
         n_nodes=n_nodes,
         events=events,
         event_id=event_id,

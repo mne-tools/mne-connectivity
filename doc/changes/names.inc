@@ -19,6 +19,7 @@
 .. _Payam S. Shabestari: https://github.com/payamsash
 .. _Qianliang Li: https://github.com/Avoide
 .. _Qiaobo Chi: https://github.com/qiaobochi040726-source
+.. _Raaga Karumanchi: https://github.com/raagakarumanchi
 .. _Rebecca Stevenson: https://github.com/RebeccaStevenson
 .. _Richard Höchenberger: https://github.com/hoechenberger
 .. _Richard Köhler: https://github.com/richardkoehler
